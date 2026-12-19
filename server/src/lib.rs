@@ -1,11 +1,16 @@
 use axum::Router;
 use axum::extract::FromRef;
+use tower_sec_fetch::SecFetchLayer;
 
+use crate::auth::Auth;
 use crate::db::DbPool;
 
+pub mod auth;
 pub mod config;
 pub mod db;
+mod editions;
 pub mod error;
+mod extract;
 mod health;
 pub mod schema;
 
@@ -13,9 +18,18 @@ pub mod schema;
 #[derive(Clone, FromRef)]
 pub struct AppState {
     pub pool: DbPool,
+    pub auth: Auth,
 }
 
 /// Every route. Used by `main` and shared with anything that builds the app.
 pub fn app(state: AppState) -> Router {
-    Router::new().merge(health::routes()).with_state(state)
+    // Browsers send Fetch Metadata the page cannot forge, so requests another
+    // site makes with the user's gateway session are rejected (CSRF).
+    let api = Router::new()
+        .merge(editions::routes())
+        .layer(SecFetchLayer::default());
+    Router::new()
+        .merge(health::routes())
+        .nest("/api", api)
+        .with_state(state)
 }

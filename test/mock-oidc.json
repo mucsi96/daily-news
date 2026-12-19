@@ -1,0 +1,14 @@
+{
+  "issuer_url": "http://localhost:8153/default",
+  "access_token_ttl_secs": 3600,
+  "clients": {
+    "daily-news-test": {
+      "secret": "daily-news-test-secret",
+      "redirect_uri": "http://localhost:8150/test",
+      "api_audience": "mock-api-client-id",
+      "api_scope": null,
+      "allowed_users": ["owner"],
+      "roles": { "owner": ["readEditions", "manageEditions"] }
+    }
+  }
+}

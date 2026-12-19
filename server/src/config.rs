@@ -6,6 +6,10 @@ use url::Url;
 pub struct Config {
     /// Holds the database password, so it is never logged.
     pub database_url: String,
+    /// The access tokens' issuer, which also serves the OIDC discovery document.
+    pub oidc_issuer: String,
+    /// The API's app registration, the audience of its access tokens.
+    pub api_client_id: String,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -14,6 +18,8 @@ pub enum ConfigError {
     Missing(&'static str),
     #[error("DB_URL must be a postgres:// URL with a host")]
     InvalidDbUrl,
+    #[error("OIDC_ISSUER must be an HTTPS URL, or HTTP on localhost")]
+    InvalidOidcIssuer,
 }
 
 impl Config {
@@ -24,6 +30,8 @@ impl Config {
                 &required("DB_USERNAME")?,
                 &required("DB_PASSWORD")?,
             )?,
+            oidc_issuer: oidc_issuer(required("OIDC_ISSUER")?)?,
+            api_client_id: required("API_CLIENT_ID")?,
         })
     }
 }
@@ -48,4 +56,15 @@ fn database_url(base: &str, username: &str, password: &str) -> Result<String, Co
     url.query_pairs_mut()
         .append_pair("options", "-csearch_path=daily_news");
     Ok(url.into())
+}
+
+/// Tokens are only trusted from an issuer reached over TLS, except in the test pod.
+fn oidc_issuer(issuer: String) -> Result<String, ConfigError> {
+    let url = Url::parse(&issuer).map_err(|_| ConfigError::InvalidOidcIssuer)?;
+    let local = matches!(url.host_str(), Some("localhost" | "127.0.0.1"));
+    match url.scheme() {
+        "https" => Ok(issuer),
+        "http" if local => Ok(issuer),
+        _ => Err(ConfigError::InvalidOidcIssuer),
+    }
 }

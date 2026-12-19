@@ -1,5 +1,6 @@
 use axum::Json;
-use axum::http::StatusCode;
+use axum::extract::rejection::PathRejection;
+use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use diesel_async::pooled_connection::bb8::RunError;
 use serde::Serialize;
@@ -9,6 +10,14 @@ type Source = Box<dyn std::error::Error + Send + Sync>;
 /// Every failure a request can end in. The response never carries the source.
 #[derive(Debug, thiserror::Error)]
 pub enum AppError {
+    #[error("bad request")]
+    BadRequest,
+    #[error("missing or invalid access token")]
+    Unauthorized,
+    #[error("access token lacks the required scope or role")]
+    Forbidden,
+    #[error("not found")]
+    NotFound,
     #[error("a dependency is unavailable: {0}")]
     Unavailable(Source),
     #[error("internal error: {0}")]
@@ -28,6 +37,12 @@ impl From<diesel::result::Error> for AppError {
     }
 }
 
+impl From<PathRejection> for AppError {
+    fn from(_: PathRejection) -> Self {
+        Self::BadRequest
+    }
+}
+
 #[derive(Serialize)]
 struct ErrorBody {
     error: &'static str,
@@ -36,6 +51,10 @@ struct ErrorBody {
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         let (status, error) = match &self {
+            Self::BadRequest => (StatusCode::BAD_REQUEST, "Bad request"),
+            Self::Unauthorized => (StatusCode::UNAUTHORIZED, "Unauthorized"),
+            Self::Forbidden => (StatusCode::FORBIDDEN, "Forbidden"),
+            Self::NotFound => (StatusCode::NOT_FOUND, "Not found"),
             Self::Unavailable(_) => {
                 tracing::warn!(error = %self);
                 (StatusCode::SERVICE_UNAVAILABLE, "Service unavailable")
@@ -45,6 +64,11 @@ impl IntoResponse for AppError {
                 (StatusCode::INTERNAL_SERVER_ERROR, "Internal server error")
             }
         };
-        (status, Json(ErrorBody { error })).into_response()
+        let body = Json(ErrorBody { error });
+        if let Self::Unauthorized = self {
+            (status, [(header::WWW_AUTHENTICATE, "Bearer")], body).into_response()
+        } else {
+            (status, body).into_response()
+        }
     }
 }

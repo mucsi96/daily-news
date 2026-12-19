@@ -1,6 +1,7 @@
 // Node only: direct access to the test pod's PostgreSQL, for arranging and
 // resetting state.
 import pg from "pg";
+import { resetIdentity } from "./auth.ts";
 
 const pool = new pg.Pool({
   host: "localhost",
@@ -10,8 +11,9 @@ const pool = new pg.Pool({
   password: "postgres",
 });
 
-/** Empties every app table, keeping Diesel's migration table. */
+/** Empties every app table, keeping Diesel's migration table, and resets the mocks. */
 export async function resetState(): Promise<void> {
+  await resetIdentity();
   const { rows } = await pool.query<{ table_name: string }>(
     `SELECT table_name FROM information_schema.tables
      WHERE table_schema = 'daily_news' AND table_name <> '__diesel_schema_migrations'`,
