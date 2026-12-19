@@ -1,0 +1,129 @@
+/*
+ * shadcn/ui theme (Tailwind v4) mapped onto the Daily News newsprint palette.
+ * See ../DESIGN.md.
+ *
+ * Usage: after `npx shadcn@latest init`, replace the generated :root/.dark
+ * variables and @theme inline block in the app's tailwindCssFile with this
+ * file (or `@import "../design/shadcn-theme.css";` after `@import "tailwindcss";`).
+ *
+ * The fonts are self-hosted with the client build (for example @fontsource
+ * packages for UnifrakturMaguntia, Playfair Display and Source Serif 4).
+ * Every shadcn variable below only references --dn-*.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* --dn-* palette (DESIGN.md colors) */
+  --dn-paper: hsl(42, 38%, 95%);
+  --dn-paper-raised: hsl(42, 30%, 92%);
+  --dn-paper-sunken: hsl(42, 22%, 88%);
+  --dn-ink: hsl(0, 0%, 7%);
+  --dn-ink-muted: hsl(0, 0%, 30%);
+  --dn-rule: hsl(0, 0%, 7%);
+  --dn-rule-soft: hsl(40, 10%, 72%);
+  --dn-accent: hsl(355, 62%, 32%);
+  --dn-focus: hsl(215, 70%, 40%);
+  --dn-error: hsl(0, 70%, 38%);
+
+  --dn-font-nameplate: "UnifrakturMaguntia", "Old English Text MT", Georgia, serif;
+  --dn-font-headline: "Playfair Display", Georgia, "Times New Roman", serif;
+  --dn-font-body: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --dn-radius: 2px;
+  --dn-shadow: 0 4px 16px rgb(0 0 0 / 18%);
+
+  /* shadcn semantic roles */
+  --radius: var(--dn-radius);
+  --background: var(--dn-paper);
+  --foreground: var(--dn-ink);
+  --card: var(--dn-paper);
+  --card-foreground: var(--dn-ink);
+  --popover: var(--dn-paper-raised);
+  --popover-foreground: var(--dn-ink);
+  --primary: var(--dn-ink);
+  --primary-foreground: var(--dn-paper);
+  --secondary: var(--dn-paper-raised);
+  --secondary-foreground: var(--dn-ink);
+  --muted: var(--dn-paper-raised);
+  --muted-foreground: var(--dn-ink-muted);
+  --accent: var(--dn-paper-sunken);
+  --accent-foreground: var(--dn-ink);
+  --destructive: var(--dn-error);
+  --destructive-foreground: var(--dn-paper);
+  --border: var(--dn-rule-soft);
+  --input: var(--dn-rule-soft);
+  --ring: var(--dn-focus);
+
+  /* extra roles from DESIGN.md */
+  --rule: var(--dn-rule);
+  --section-label: var(--dn-accent);
+}
+
+/* Light-only: there is no dark theme. */
+.dark {
+  color-scheme: light;
+}
+
+@theme inline {
+  --font-sans: var(--dn-font-body);
+  --font-serif: var(--dn-font-body);
+  --font-headline: var(--dn-font-headline);
+  --font-nameplate: var(--dn-font-nameplate);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-rule: var(--rule);
+  --color-section-label: var(--section-label);
+
+  /* DESIGN.md: square page, 2px controls */
+  --radius-sm: var(--dn-radius);
+  --radius-md: var(--dn-radius);
+  --radius-lg: var(--dn-radius);
+  --radius-xl: var(--dn-radius);
+  --radius-2xl: var(--dn-radius);
+  --radius-3xl: var(--dn-radius);
+  --radius-4xl: var(--dn-radius);
+
+  --shadow-overlay: var(--dn-shadow);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-serif;
+  }
+}
+
+/* DESIGN.md "Print": pure black on white, no backgrounds, no accent. */
+@media print {
+  :root {
+    --dn-paper: #ffffff;
+    --dn-paper-raised: #ffffff;
+    --dn-paper-sunken: #ffffff;
+    --dn-ink: #000000;
+    --dn-ink-muted: #000000;
+    --dn-rule: #000000;
+    --dn-rule-soft: #000000;
+    --dn-accent: #000000;
+  }
+}

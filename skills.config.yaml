@@ -1,0 +1,5 @@
+# skills CLI project config: https://skills.sh
+# Install third-party skills for OpenCode and keep them out of git (pinned in skills-lock.json).
+gitignore: always
+agents:
+  default: [opencode]

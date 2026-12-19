@@ -1,0 +1,35 @@
+# skills:start
+/.agents/skills/accessibility
+/.agents/skills/axum
+/.agents/skills/clean-code
+/.agents/skills/codebase-design
+/.agents/skills/delivery
+/.agents/skills/frontend-design
+/.agents/skills/playwright-best-practices
+/.agents/skills/playwright-core
+/.agents/skills/playwright-trace
+/.agents/skills/react-query
+/.agents/skills/rust-axum
+/.agents/skills/rust-best-practices
+/.agents/skills/rust-diesel
+/.agents/skills/rust-errors
+/.agents/skills/rust-observability
+/.agents/skills/rust-reliability
+/.agents/skills/rust-security
+/.agents/skills/rust-serde
+/.agents/skills/rust-testing
+/.agents/skills/rust-tokio
+/.agents/skills/shadcn
+/.agents/skills/software-design-philosophy
+/.agents/skills/tdd
+/.agents/skills/vercel-composition-patterns
+/.agents/skills/vercel-react-best-practices
+/.agents/skills/vitest
+/.agents/skills/web-design-guidelines
+# skills:end
+
+# Test suite
+/test/node_modules/
+/test/test-results/
+/test/playwright-report/
+/client/dist/

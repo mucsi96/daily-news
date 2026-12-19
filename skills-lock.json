@@ -1,0 +1,195 @@
+{
+  "skills": {
+    "accessibility": {
+      "commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+      "computedHash": "c668809f5df57feb87cc06f1bc37fb340d1d92e26bacb6edbeab9258d22e76a5",
+      "skillPath": "skills/accessibility/SKILL.md",
+      "source": "addyosmani/web-quality-skills",
+      "sourceType": "github"
+    },
+    "axum": {
+      "commit": "03aea77af3f930f3969ecd7dd0befda9c3852d41",
+      "computedHash": "bfae8da784fcff18ddd05003a311a8a490c80b47341abf3b4b379bcbb009b44e",
+      "skillPath": "SKILL.md",
+      "source": "melonask/axum-skills",
+      "sourceType": "github"
+    },
+    "clean-code": {
+      "commit": "436074a61568d7805e94607bdedec4a73784a6da",
+      "computedHash": "05c09cd9475e281ef08ffcc11571c50e8cb5fabfa8d6bcdb96ab2d0dbb73a61e",
+      "skillPath": "clean-code/SKILL.md",
+      "source": "wondelai/skills",
+      "sourceType": "github"
+    },
+    "codebase-design": {
+      "commit": "0cf239c83ccd814b53e8d526dd7bef0e9a49aca3",
+      "computedHash": "d40f025dc1b0f2020663260f38f2bcb8d6ed3523afb11e5fda624b01238677e8",
+      "skillPath": "skills/engineering/codebase-design/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "delivery": {
+      "commit": "2223c2004a637555168f573b5c3485d5c9291076",
+      "computedHash": "813d62403130a3bc5efd49e8140d5239587a04a734ab77472be50a2af356c1fe",
+      "skillPath": "skills/delivery/SKILL.md",
+      "source": "mucsi96/delivery-skill",
+      "sourceType": "github"
+    },
+    "frontend-design": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "playwright-best-practices": {
+      "commit": "0b75b5835a87de1fdd202ba965f3bc5a27738fdf",
+      "computedHash": "111e9d3e9d63dea34814120fb6583c0b28ee45371662801d8e8d8bdf4b05dcb0",
+      "skillPath": "playwright-best-practices/SKILL.md",
+      "source": "currents-dev/playwright-best-practices-skill",
+      "sourceType": "github"
+    },
+    "playwright-core": {
+      "commit": "0560e624476a14b9e5de2a25ebc71a22cdc8a3fc",
+      "computedHash": "4abf08aeedeeb728df8f386516608cd00e88ad2afe6cfe8c431bcf3f1158d364",
+      "skillPath": "core/SKILL.md",
+      "source": "testdino-hq/playwright-skill",
+      "sourceType": "github"
+    },
+    "playwright-trace": {
+      "commit": "74b29298955d1c2f1142c88e5ee5cfca945357c8",
+      "computedHash": "210d363420d7215e7e54bfdd236fbac85e0945d40176c06c8ba32a42b9e4c1d6",
+      "ref": "main",
+      "skillPath": "packages/playwright-core/src/tools/skills/playwright-trace/SKILL.md",
+      "source": "microsoft/playwright",
+      "sourceType": "github"
+    },
+    "react-query": {
+      "commit": "f3a5a67685f72a1f052bfec873b4e3a0dfaf2d15",
+      "computedHash": "c65de578a7728203883acee742bdff52dd41d7ad3f5854a432313b6d0f9f67d8",
+      "skillPath": "skills/react-query/SKILL.md",
+      "source": "umxr/react-query-skills",
+      "sourceType": "github"
+    },
+    "rust-axum": {
+      "commit": "e7116252c6685920781fbc337318665fff9fe2dc",
+      "computedHash": "133df1c7bb33144f3a3f2144e90f301311fbe3d8dcd0ed5aa0c21480b011f534",
+      "skillPath": "skills/rust-axum/SKILL.md",
+      "source": "Dankosik/rust-backend-skills",
+      "sourceType": "github"
+    },
+    "rust-best-practices": {
+      "commit": "7bb6475737811c4e20d6cee177d582b091ad44e0",
+      "computedHash": "7e12e68aa50152eb7ba9ea1f88ca5380c846ea0175f8ab6788bb79b7faf12ca0",
+      "skillPath": "skills/rust-best-practices/SKILL.md",
+      "source": "apollographql/skills",
+      "sourceType": "github"
+    },
+    "rust-diesel": {
+      "commit": "619595f940ca5e80c1166642a5a7575f8493da7d",
+      "computedHash": "c678715af490d373e220efda5269b15358576022715cc3c836d72feedf3e3b68",
+      "skillPath": "skills/libraries/rust-diesel/SKILL.md",
+      "source": "uswuth/rustoria",
+      "sourceType": "github"
+    },
+    "rust-errors": {
+      "commit": "e7116252c6685920781fbc337318665fff9fe2dc",
+      "computedHash": "b64bcb6c8ba182a379e37eba3f7a3e22876daca3e005b344cff6527f3869b611",
+      "skillPath": "skills/rust-errors/SKILL.md",
+      "source": "dankosik/rust-backend-skills",
+      "sourceType": "github"
+    },
+    "rust-observability": {
+      "commit": "e7116252c6685920781fbc337318665fff9fe2dc",
+      "computedHash": "2b396a95c09533cc87331664fc404ec788b1970dc81e00454bb2d8aa2363dd99",
+      "skillPath": "skills/rust-observability/SKILL.md",
+      "source": "dankosik/rust-backend-skills",
+      "sourceType": "github"
+    },
+    "rust-reliability": {
+      "commit": "e7116252c6685920781fbc337318665fff9fe2dc",
+      "computedHash": "74bcbf638b7e861678f6069e52c43969d0c1bf82e28120912e3007058191415b",
+      "skillPath": "skills/rust-reliability/SKILL.md",
+      "source": "dankosik/rust-backend-skills",
+      "sourceType": "github"
+    },
+    "rust-security": {
+      "commit": "e7116252c6685920781fbc337318665fff9fe2dc",
+      "computedHash": "9e3437fb6ff33b69aed8fe1f91d5ffc84ab1899c95b38da5dc5caae8741b5ea7",
+      "skillPath": "skills/rust-security/SKILL.md",
+      "source": "dankosik/rust-backend-skills",
+      "sourceType": "github"
+    },
+    "rust-serde": {
+      "commit": "3401e9684565e101c8da6c196f66c01160f77c9a",
+      "computedHash": "9a164bb3120a9534c0a2c369671198df8315e92b62c79bdbdaa9a3d8573d2557",
+      "skillPath": "skills/misc/rust-serde/SKILL.md",
+      "source": "rewrite-rs/skills",
+      "sourceType": "github"
+    },
+    "rust-testing": {
+      "commit": "e7116252c6685920781fbc337318665fff9fe2dc",
+      "computedHash": "cfa179c2abbe1ca2e7a0b720def0342a78e0e9b93c0086176886c39e48edfee5",
+      "skillPath": "skills/rust-testing/SKILL.md",
+      "source": "dankosik/rust-backend-skills",
+      "sourceType": "github"
+    },
+    "rust-tokio": {
+      "commit": "e7116252c6685920781fbc337318665fff9fe2dc",
+      "computedHash": "a8707f00c957250558ca1824e4508807785b6844987f710565ef4a6742a78ebf",
+      "skillPath": "skills/rust-tokio/SKILL.md",
+      "source": "dankosik/rust-backend-skills",
+      "sourceType": "github"
+    },
+    "shadcn": {
+      "commit": "a934a52d241f9c6648a153680ea52bd13eb924a1",
+      "computedHash": "837ecde5b9364a0fd9b8c422c00476e7b3e962d94d6380d6a203d5b6913463ed",
+      "skillPath": "skills/shadcn/SKILL.md",
+      "source": "shadcn/ui",
+      "sourceType": "github"
+    },
+    "software-design-philosophy": {
+      "commit": "436074a61568d7805e94607bdedec4a73784a6da",
+      "computedHash": "f2f5a2f4e131cc7b8b29e05c80321b56b933ef6a00189725306a745e7b5dc122",
+      "skillPath": "software-design-philosophy/SKILL.md",
+      "source": "wondelai/skills",
+      "sourceType": "github"
+    },
+    "tdd": {
+      "commit": "0cf239c83ccd814b53e8d526dd7bef0e9a49aca3",
+      "computedHash": "bffd3030bb0bf970d839dbff3e643492a45932d2a33e61edc8f193f4f69159a1",
+      "skillPath": "skills/engineering/tdd/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "vercel-composition-patterns": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "b65525acaa709f7565aefd21d5def822cb4169cb1e78cd0e4fef630f084ff088",
+      "skillPath": "skills/composition-patterns/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "vercel-react-best-practices": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5b2570ca07db182833ba721f0f2c4482370a91a2d4b494050c3388fb8efe6a05",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "vitest": {
+      "commit": "33347c73b1227a4e15ee653fc4d617ac2e820b86",
+      "computedHash": "bd95e41d66d76da9008893c9bc48c30f0a68f352cd2b00017767f5e4c129501d",
+      "skillPath": "skills/vitest/SKILL.md",
+      "source": "antfu/skills",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
