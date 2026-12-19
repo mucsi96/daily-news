@@ -110,10 +110,22 @@ lifecycle:
         6. Announce "Implementing <N.M>: <checkbox text>" (or "<N.M>-<N.K>"
            with the reason for bundling) and implement only that step,
            following the apply guidance.
+    clean-tree-gate:
+      title: Clean working tree before archiving
+      description: Checks that the git working tree is clean before a change is archived.
+      instructions: |
+        This is a standing instruction from the project owner. Pause and report
+        to the user, without changing files, if the check below fails.
+        1. Run `git status --porcelain`. If it prints anything (modified,
+           staged or untracked files), stop and show the user the list. Never
+           stash, commit, reset or delete those files yourself.
   triggers:
     - on: change.create.before
       action: plan-review-pr
       mode: auto
     - on: change.apply.before
       action: one-step-per-pr-gate
+      mode: auto
+    - on: change.archive.before
+      action: clean-tree-gate
       mode: auto
