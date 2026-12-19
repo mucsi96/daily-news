@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # Reads the toolchain and components from server/rust-toolchain.toml and caches server/target.
-      - uses: actions-rust-lang/setup-rust-toolchain@v1
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
           rust-src-dir: server
           rustflags: ""
@@ -67,7 +67,7 @@ jobs:
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -95,7 +95,7 @@ jobs:
     needs: [check-server, build-server-image, build-client]
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
