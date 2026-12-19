@@ -1,0 +1,63 @@
+import { useId } from "react"
+import type { Story as StoryData } from "./api"
+
+/** A story as an article named by its headline, ending with links to its sources. */
+export function Story({
+  story,
+  lead = false,
+}: {
+  story: StoryData
+  lead?: boolean
+}) {
+  const headlineId = useId()
+  const Headline = lead ? "h2" : "h3"
+
+  return (
+    <article aria-labelledby={headlineId} className="mb-6">
+      <header className="break-inside-avoid break-after-avoid">
+        <Headline
+          id={headlineId}
+          className={
+            lead
+              ? "font-headline text-[clamp(2rem,4vw,3.25rem)] leading-[1.1] font-bold text-balance"
+              : "font-headline text-[1.375rem] leading-[1.1] font-bold text-balance"
+          }
+        >
+          {story.year !== undefined && (
+            <span className="oldstyle-nums">{story.year} </span>
+          )}
+          {story.headline}
+        </Headline>
+        {story.deck && (
+          <p className={lead ? "mt-2 mb-3 text-xl italic" : "mt-1 mb-2 italic"}>
+            {story.deck}
+          </p>
+        )}
+      </header>
+      <div className={lead ? "drop-cap story-body" : "story-body"}>
+        {story.paragraphs.map((paragraph, index) => (
+          <p key={index}>{paragraph}</p>
+        ))}
+      </div>
+      {story.sources.length > 0 && (
+        <p className="mt-2 break-inside-avoid text-sm text-muted-foreground">
+          <span className="label">Sources</span>{" "}
+          {story.sources.map((source, index) => (
+            <span key={source.url}>
+              {index > 0 && ", "}
+              <a
+                href={source.url}
+                title={source.title}
+                target="_blank"
+                rel="noreferrer"
+                className="text-foreground underline underline-offset-2 hover:decoration-2"
+              >
+                {source.publication}
+              </a>
+            </span>
+          ))}
+        </p>
+      )}
+    </article>
+  )
+}

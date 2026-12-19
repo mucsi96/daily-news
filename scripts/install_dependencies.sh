@@ -10,5 +10,8 @@ PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 echo "Building server..."
 (cd "$PROJECT_DIR/server" && cargo build --locked)
 
+echo "Installing client dependencies..."
+(cd "$PROJECT_DIR/client" && npm ci)
+
 echo "Installing test dependencies and the test browser..."
 (cd "$PROJECT_DIR/test" && npm ci && npx playwright install --with-deps chromium)
