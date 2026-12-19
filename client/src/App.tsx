@@ -26,7 +26,7 @@ export function App() {
       ) : date ? (
         <EditionPage date={date} />
       ) : (
-        <EditionNotice>There is no such page in this paper.</EditionNotice>
+        <EditionNotice title="There is no such page in this paper." />
       )}
     </div>
   )

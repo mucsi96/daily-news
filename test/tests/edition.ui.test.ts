@@ -144,3 +144,69 @@ test("On this day story shows its year", async ({ page }) => {
   const apollo = region(page, "On this day").getByRole("article", { name: /Apollo 8 orbits the Moon/ });
   await expect(apollo.getByRole("heading")).toHaveText("1968 Apollo 8 orbits the Moon");
 });
+
+/** A day relative to today in Zurich, the day the server calls today, as YYYY-MM-DD. */
+function zurichDay(offset = 0): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Zurich" }).format(
+    new Date(Date.now() + offset * 24 * 60 * 60 * 1000),
+  );
+}
+
+test("Open an earlier edition", async ({ page }) => {
+  await createEdition({ date: "2026-12-19" });
+  await createEdition({ date: "2026-12-20" });
+  await createEdition({ date: "2026-12-21" });
+
+  await page.goto("/editions/2026-12-20");
+  await page.getByRole("link", { name: "Previous edition" }).click();
+
+  await expect(page).toHaveURL("/editions/2026-12-19");
+  await expect(page.getByText("Saturday, 19 December 2026", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Next edition" })).toHaveAttribute("href", "/editions/2026-12-20");
+  await expect(page.getByRole("link", { name: "Previous edition" })).toHaveCount(0);
+});
+
+test("No edition on that date", async ({ page }) => {
+  await createEdition({ date: "2026-12-20" });
+
+  await page.goto("/editions/2026-01-01");
+
+  await expect(page.getByRole("heading", { name: "There is no edition for 1 January 2026." })).toBeVisible();
+  await page.getByRole("link", { name: "Read the latest edition" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByText("Sunday, 20 December 2026", { exact: true })).toBeVisible();
+});
+
+test("No edition yet", async ({ page }) => {
+  await page.goto("/");
+
+  await expect(page.getByRole("heading", { name: "No edition has been printed yet." })).toBeVisible();
+});
+
+test("Edition being made is not shown", async ({ page }) => {
+  await createEdition({ date: zurichDay(-1), stories: [{ section: "Zurich", headline: "Yesterday's good news" }] });
+  await createEdition({ date: zurichDay(), status: "generating" });
+
+  await page.goto("/");
+
+  await expect(page.getByRole("status")).toHaveText("Today's edition is still at the printer.");
+  await expect(story(page, "Yesterday's good news")).toBeVisible();
+});
+
+test("Today's edition failed", async ({ page }) => {
+  await createEdition({ date: zurichDay(-1), stories: [{ section: "Zurich", headline: "Yesterday's good news" }] });
+  await createEdition({ date: zurichDay(), status: "failed" });
+
+  await page.goto("/");
+
+  await expect(page.getByRole("status")).toHaveText("Today's edition could not be printed.");
+  await expect(story(page, "Yesterday's good news")).toBeVisible();
+});
+
+test("Today's edition is being made and nothing is published yet", async ({ page }) => {
+  await createEdition({ date: zurichDay(), status: "generating" });
+
+  await page.goto("/");
+
+  await expect(page.getByRole("heading", { name: "Today's edition is still at the printer." })).toBeVisible();
+});
