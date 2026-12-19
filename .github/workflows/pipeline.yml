@@ -1,0 +1,161 @@
+name: Pipeline
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pipeline-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check-server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: ${{ github.workflow }}-check-server-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v7
+      # Reads the toolchain and components from server/rust-toolchain.toml and caches server/target.
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          rust-src-dir: server
+          rustflags: ""
+      - name: Check and test Rust
+        working-directory: server
+        run: |
+          cargo fmt --all --check
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+          cargo test --locked --workspace
+
+  build-server-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: ${{ github.workflow }}-build-server-image-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Build server image
+        uses: docker/build-push-action@v7
+        with:
+          context: server
+          tags: localhost/daily-news-server:test
+          outputs: type=docker,dest=/tmp/server-image.tar
+          cache-from: type=gha,scope=server
+          cache-to: type=gha,mode=max,scope=server
+      - name: Upload server image
+        uses: actions/upload-artifact@v7
+        with:
+          name: server-image
+          path: /tmp/server-image.tar
+          retention-days: 1
+
+  build-client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: ${{ github.workflow }}-build-client-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Lint, test and build client
+        working-directory: client
+        run: |
+          npm ci
+          npm run lint
+          npm test
+          npm run build
+      - name: Upload static client
+        uses: actions/upload-artifact@v7
+        with:
+          name: client-static
+          path: client/dist
+          retention-days: 7
+
+  test-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: ${{ github.workflow }}-test-e2e-${{ github.ref }}
+      cancel-in-progress: true
+    needs: [check-server, build-server-image, build-client]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: test/package-lock.json
+      - name: Install dependencies
+        working-directory: test
+        run: npm ci
+      - name: Restore Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('test/node_modules/playwright-core/package.json') }}
+      - name: Install Chromium and Linux dependencies
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        working-directory: test
+        run: npx playwright install chromium --with-deps
+      - name: Install Linux dependencies for cached Chromium
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        working-directory: test
+        run: npx playwright install-deps chromium
+      # Only the image tarballs, not the build records Buildx uploads on its own.
+      - name: Download images
+        uses: actions/download-artifact@v8
+        with:
+          pattern: "*-image"
+          path: /tmp
+          merge-multiple: true
+      - name: Download static client
+        uses: actions/download-artifact@v8
+        with:
+          name: client-static
+          path: client/dist
+      - name: Load images into Podman
+        run: |
+          for image in /tmp/*-image.tar; do podman load -i "$image"; done
+      # A binary that cannot start leaves no logs; fail here instead of timing out in the pod.
+      - name: Check the server executable runs
+        run: timeout 60 podman run --rm localhost/daily-news-server:test --version
+      - name: Start test pod
+        env:
+          SKIP_BUILD: "1"
+        run: scripts/pod_up.sh
+      - name: Run end-to-end tests
+        working-directory: test
+        run: npm test
+      # Playwright traces, failure screenshots and the HTML report.
+      - name: Upload test artifacts
+        uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: test-results
+          path: |
+            test/test-results
+            test/playwright-report
+      - name: Collect pod logs
+        if: always()
+        run: |
+          for container in $(podman pod inspect daily-news-test --format '{{range .Containers}}{{.Name}} {{end}}' 2>/dev/null); do
+            echo "$container" | grep -q "infra" && continue
+            echo "=== $container ==="
+            podman logs "$container" 2>&1 || true
+          done
