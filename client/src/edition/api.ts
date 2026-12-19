@@ -29,6 +29,18 @@ export type Edition = {
   nextDate: string | null
 }
 
+/** Today's edition in Zurich, which the front page explains when it isn't readable yet. */
+export type Today = {
+  date: string
+  status: "generating" | "published" | "failed" | null
+}
+
+/** The front page: the latest published edition, if any, and today's state. */
+export type Latest = {
+  edition: Edition | null
+  today: Today
+}
+
 /** An answer other than 2xx, for TanStack Query to report. */
 export class ApiError extends Error {
   readonly status: number
@@ -47,10 +59,27 @@ async function getJson<T>(path: string): Promise<T> {
   return response.json()
 }
 
+/** The latest edition, or none when nothing is published yet; today's state either way. */
+async function getLatest(): Promise<Latest> {
+  const path = "/api/editions/latest"
+  const response = await fetch(path)
+  if (response.status === 404) {
+    const { today } = (await response.json()) as { today: Today }
+    return { edition: null, today }
+  }
+  if (!response.ok) {
+    throw new ApiError(path, response.status)
+  }
+  const { today, ...edition } = (await response.json()) as Edition & {
+    today: Today
+  }
+  return { edition, today }
+}
+
 export function useLatestEdition() {
   return useQuery({
     queryKey: ["editions", "latest"],
-    queryFn: () => getJson<Edition>("/api/editions/latest"),
+    queryFn: getLatest,
   })
 }
 

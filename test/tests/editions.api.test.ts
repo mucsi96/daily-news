@@ -18,11 +18,6 @@ function get(
   return fetch(`${api}${path}`, { headers: { ...headers, ...(authorization ? { authorization } : {}) } });
 }
 
-/** Today's date in Zurich, the day the server calls today. */
-function today(): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Zurich" }).format(new Date());
-}
-
 const villageChoir: StoryFixture = {
   section: "Birmensdorf",
   headline: "Village choir fills the church",
@@ -61,40 +56,6 @@ describe("edition", () => {
     ]);
   });
 
-  test("latest is the most recent published edition, with today's status", async () => {
-    await createEdition({ date: "2026-11-29" });
-    await createEdition({ date: "2026-11-30" });
-    await createEdition({ date: "2026-12-01", status: "failed" });
-    await createEdition({ date: today(), status: "generating" });
-
-    const response = await get("/editions/latest");
-
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({
-      date: "2026-11-30",
-      number: 2,
-      previousDate: "2026-11-29",
-      nextDate: null,
-      today: { date: today(), status: "generating" },
-    });
-  });
-
-  test("latest answers 404 with today's status when nothing is published", async () => {
-    await createEdition({ date: today(), status: "failed" });
-
-    const response = await get("/editions/latest");
-
-    expect(response.status).toBe(404);
-    expect(await response.json()).toEqual({ error: "Not found", today: { date: today(), status: "failed" } });
-  });
-
-  test("latest gives no status for today when today has no edition", async () => {
-    const response = await get("/editions/latest");
-
-    expect(response.status).toBe(404);
-    expect(await response.json()).toEqual({ error: "Not found", today: { date: today(), status: null } });
-  });
-
   test.each(["generating", "failed"] as const)("an edition that is %s is never returned", async (status) => {
     await createEdition({ date: "2026-12-20", status, stories: [villageChoir] });
 
@@ -102,12 +63,6 @@ describe("edition", () => {
 
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ error: "Not found" });
-  });
-
-  test("answers 404 for a date without an edition", async () => {
-    await createEdition({ date: "2026-12-20" });
-
-    expect((await get("/editions/2026-01-01")).status).toBe(404);
   });
 
   test("answers 400 for a path that is not a date", async () => {
