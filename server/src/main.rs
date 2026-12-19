@@ -3,7 +3,7 @@ use std::net::TcpStream;
 use std::process::ExitCode;
 use std::time::Duration;
 
-use daily_news_server::{AppState, app, config::Config, db};
+use daily_news_server::{AppState, app, auth::Auth, config::Config, db};
 use tokio::net::TcpListener;
 use tokio::signal::unix::{SignalKind, signal};
 use tower_http::trace::{DefaultMakeSpan, DefaultOnResponse, TraceLayer};
@@ -61,8 +61,10 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
     let pool = db::connect(&config.database_url).await?;
     // Before binding, so /healthz only answers once the migrations have run.
     db::migrate(&pool).await?;
+    // A server that cannot verify tokens does not start.
+    let auth = Auth::connect(&config.oidc_issuer, &config.api_client_id).await?;
 
-    let app = app(AppState { pool }).layer(
+    let app = app(AppState { pool, auth }).layer(
         TraceLayer::new_for_http()
             .make_span_with(DefaultMakeSpan::new().level(Level::INFO))
             .on_response(DefaultOnResponse::new().level(Level::INFO)),

@@ -1,0 +1,87 @@
+//! Reading the published editions: the latest one with the state of today's,
+//! and any one by its date.
+
+mod store;
+mod view;
+
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
+use axum::routing::get;
+use axum::{Json, Router};
+use jiff::Timestamp;
+use jiff::civil::Date;
+use serde::Serialize;
+
+use crate::AppState;
+use crate::auth::ReadEditions;
+use crate::db::DbConn;
+use crate::error::AppError;
+use crate::extract::Path;
+
+use view::{Edition, Status};
+
+pub fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/editions/latest", get(latest))
+        .route("/editions/{date}", get(by_date))
+}
+
+/// The paper is made for mornings in Zurich, so its day starts there.
+const ZONE: &str = "Europe/Zurich";
+
+/// Today's edition, which the front page explains when it isn't readable yet.
+#[derive(Serialize)]
+struct Today {
+    date: Date,
+    status: Option<Status>,
+}
+
+#[derive(Serialize)]
+struct Latest {
+    #[serde(flatten)]
+    edition: Edition,
+    today: Today,
+}
+
+#[derive(Serialize)]
+struct NoEdition {
+    error: &'static str,
+    today: Today,
+}
+
+async fn latest(_: ReadEditions, DbConn(mut conn): DbConn) -> Result<Response, AppError> {
+    let date = today()?;
+    let today = Today {
+        date,
+        status: store::status_on(&mut conn, date).await?,
+    };
+    Ok(match store::latest_published(&mut conn).await? {
+        Some(edition) => Json(Latest { edition, today }).into_response(),
+        None => (
+            StatusCode::NOT_FOUND,
+            Json(NoEdition {
+                error: "Not found",
+                today,
+            }),
+        )
+            .into_response(),
+    })
+}
+
+async fn by_date(
+    _: ReadEditions,
+    DbConn(mut conn): DbConn,
+    Path(date): Path<Date>,
+) -> Result<Json<Edition>, AppError> {
+    store::published(&mut conn, date)
+        .await?
+        .map(Json)
+        .ok_or(AppError::NotFound)
+}
+
+fn today() -> Result<Date, AppError> {
+    Timestamp::now()
+        .in_tz(ZONE)
+        .map(|now| now.date())
+        .map_err(|error| AppError::Internal(error.into()))
+}

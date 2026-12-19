@@ -49,15 +49,23 @@ spec:
         periodSeconds: 2
         failureThreshold: 10
 
-    # Issuer, audience and roles match the platform's API registration.
-    # The container port equals the host port, so the issuer in a token
-    # fetched from the host is the one the server sees.
+    # Issuer, audience and roles match the platform's API registration. The
+    # fixture config (mock-oidc.json) sets them and enables /test/reset and
+    # /test/mode, which issue a token without roles for the rejection tests.
+    # The container port equals the host port, so the helpers on the host and
+    # the server reach the issuer at the same address.
     - name: mock-oidc
       image: ghcr.io/mucsi96/mock-oidc-provider:15
       ports:
         - containerPort: 8153
           hostPort: 8153
+      volumeMounts:
+        - name: mock-oidc-config
+          mountPath: /etc/mock-oidc/config.json
+          readOnly: true
       env:
+        - name: FIXTURE_CONFIG_FILE
+          value: /etc/mock-oidc/config.json
         - name: PORT
           value: "8153"
         - name: ISSUER_ID
@@ -93,6 +101,10 @@ spec:
           value: postgres
         - name: DB_PASSWORD
           value: postgres
+        - name: OIDC_ISSUER
+          value: http://localhost:8153/default
+        - name: API_CLIENT_ID
+          value: mock-api-client-id
       livenessProbe:
         exec:
           command: ["/app/daily-news-server", "--healthcheck"]
@@ -126,6 +138,10 @@ spec:
     - name: traefik-routes
       hostPath:
         path: test/traefik-routes.yaml
+        type: File
+    - name: mock-oidc-config
+      hostPath:
+        path: test/mock-oidc.json
         type: File
     - name: db-init
       hostPath:
