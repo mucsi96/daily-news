@@ -1,0 +1,44 @@
+@import "tailwindcss";
+@import "shadcn/tailwind.css";
+/* The app's theme: shadcn variables mapped onto the --dn-* newsprint palette (see DESIGN.md). */
+@import "../../design/shadcn-theme.css";
+
+/* DESIGN.md typography: justified serif body, indented paragraphs with no gap between them. */
+@utility story-body {
+  text-align: justify;
+  hyphens: auto;
+  text-wrap: pretty;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+
+  & p + p {
+    text-indent: 1.5em;
+  }
+}
+
+/* Section labels, the folio line and "Sources": small caps with letter spacing. */
+@utility label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-caps: all-small-caps;
+  font-variant-numeric: oldstyle-nums;
+  letter-spacing: 0.08em;
+  text-transform: lowercase;
+}
+
+/* Columns separated by a hairline rule, as on a printed page. */
+@utility newspaper-columns {
+  column-gap: 1.5rem;
+  column-rule: 1px solid var(--color-rule);
+}
+
+@utility drop-cap {
+  & > p:first-child::first-letter {
+    float: left;
+    font-family: var(--font-headline);
+    font-weight: 700;
+    font-size: 3.4em;
+    line-height: 0.85;
+    padding: 0.05em 0.1em 0 0;
+  }
+}

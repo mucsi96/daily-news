@@ -1,0 +1,33 @@
+import { EditionPage } from "@/edition/EditionPage"
+import { FrontPage } from "@/edition/FrontPage"
+import { EditionNotice } from "@/edition/notices"
+
+const editionPath = /^\/editions\/(\d{4}-\d{2}-\d{2})$/
+
+export function App() {
+  const { pathname } = window.location
+  const date = editionPath.exec(pathname)?.[1]
+
+  return (
+    <div className="mx-auto max-w-[1280px] px-4 py-6 md:px-8">
+      <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
+        <p className="text-sm text-muted-foreground italic">
+          Stories worth waking up for
+        </p>
+        <h1 className="font-nameplate text-[clamp(2.75rem,7vw,5.5rem)] leading-none">
+          Daily News
+        </h1>
+        <p className="text-right text-sm text-muted-foreground italic">
+          Birmensdorf edition
+        </p>
+      </header>
+      {pathname === "/" ? (
+        <FrontPage />
+      ) : date ? (
+        <EditionPage date={date} />
+      ) : (
+        <EditionNotice>There is no such page in this paper.</EditionNotice>
+      )}
+    </div>
+  )
+}
