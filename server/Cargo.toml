@@ -1,0 +1,18 @@
+[package]
+name = "daily-news-server"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+axum = { version = "0.8", features = ["macros"] }
+diesel = { version = "2", default-features = false, features = ["postgres_backend"] }
+diesel-async = { version = "0.10", features = ["postgres", "bb8", "migrations"] }
+diesel_migrations = "2"
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal"] }
+tower-http = { version = "0.6", features = ["trace"] }
+tracing = "0.1"
+tracing-subscriber = "0.3"
+url = "2"
