@@ -1,0 +1,19 @@
+{
+  "name": "daily-news-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "npm run test:api && npm run test:ui",
+    "test:api": "vitest run --passWithNoTests",
+    "test:ui": "playwright test --pass-with-no-tests",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "@types/pg": "8.23.1",
+    "pg": "8.23.1",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}
