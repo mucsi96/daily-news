@@ -110,6 +110,63 @@ test("Overlong story is dropped", async ({ page }) => {
   await expect(story(page, "Glacier choir sings for four hundred words")).toHaveCount(0);
 });
 
+test("Old news is dropped", async ({ page }) => {
+  await scriptSection("Europe", {
+    stories: [
+      modelStory("Old news of a bridge festival", {
+        sources: [modelSource("https://news.example.com/bridge-festival", { publishedOn: zurichDay(-6) })],
+      }),
+      modelStory("Night trains return to the Alps"),
+    ],
+  });
+
+  await page.goto("/");
+  await printTodaysEdition(page).click();
+
+  await expect(story(page, "Night trains return to the Alps")).toBeVisible(untilPrinted);
+  await expect(story(page, "Old news of a bridge festival")).toHaveCount(0);
+});
+
+test("Village news may be older", async ({ page }) => {
+  await scriptSection("Birmensdorf", {
+    stories: [
+      modelStory("Village choir fills the church", {
+        sources: [modelSource("https://news.example.com/village-choir", { publishedOn: zurichDay(-11) })],
+      }),
+    ],
+  });
+
+  await page.goto("/");
+  await printTodaysEdition(page).click();
+
+  await expect(story(page, "Village choir fills the church")).toBeVisible(untilPrinted);
+});
+
+test("Story told yesterday is dropped", async ({ page }) => {
+  await createEdition({
+    date: zurichDay(-1),
+    stories: [
+      {
+        section: "Zurich",
+        headline: "Choir sings in the old town",
+        sources: [{ publication: "Zurich Herald", title: "Choir", url: "https://example.ch/choir" }],
+      },
+    ],
+  });
+  await scriptSection("Zurich", {
+    stories: [
+      modelStory("Choir sings in the old town again", { sources: [modelSource("https://example.ch/choir")] }),
+      modelStory("Lake swimmers greet the winter sun"),
+    ],
+  });
+
+  await page.goto("/");
+  await printTodaysEdition(page).click();
+
+  await expect(story(page, "Lake swimmers greet the winter sun")).toBeVisible(untilPrinted);
+  await expect(story(page, "Choir sings in the old town again")).toHaveCount(0);
+});
+
 test("Highest rated story leads", async ({ page }) => {
   await scriptSection("Birmensdorf", { stories: [modelStory("Village choir fills the church", { rating: 3 })] });
   await scriptSection("Hungary", { stories: [modelStory("Budapest opens a rooftop garden", { rating: 5 })] });

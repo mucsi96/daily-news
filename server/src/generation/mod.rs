@@ -19,10 +19,10 @@ pub use openai::OpenAi;
 use crate::AppState;
 use crate::auth::ManageEditions;
 use crate::db::{DbConn, DbPool};
-use crate::editions::{self, REGIONS};
+use crate::editions::{self, REGIONS, Section};
 use crate::error::AppError;
 use crate::extract::Path;
-use selection::Outcome;
+use selection::{History, Outcome, Research};
 
 pub fn routes() -> Router<AppState> {
     Router::new().route("/editions/{date}/generate", post(generate))
@@ -70,14 +70,28 @@ async fn make(edition_id: i64, date: Date, pool: DbPool, openai: OpenAi) {
         })
         .collect();
 
-    let outcome = selection::select(research);
-    if let Err(error) = save(&pool, edition_id, &outcome).await {
-        tracing::error!(%error, %date, "saving the edition failed");
+    if let Err(error) = finish(&pool, edition_id, date, research).await {
+        tracing::error!(%error, %date, "finishing the edition failed");
         // Give it up, so it can be tried again.
         if let Err(error) = save(&pool, edition_id, &Outcome::Fail).await {
             tracing::error!(%error, %date, "marking the edition failed failed");
         }
     }
+}
+
+/// Applies the paper's rules against what earlier editions told, and stores
+/// the result.
+async fn finish(
+    pool: &DbPool,
+    edition_id: i64,
+    date: Date,
+    research: Vec<(Section, Research)>,
+) -> Result<(), AppError> {
+    let history = History {
+        regional_sources: store::regional_sources_before(&mut *pool.get().await?, date).await?,
+    };
+    let outcome = selection::select(date, research, &history);
+    save(pool, edition_id, &outcome).await
 }
 
 async fn save(pool: &DbPool, edition_id: i64, outcome: &Outcome) -> Result<(), AppError> {
