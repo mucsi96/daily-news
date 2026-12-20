@@ -18,6 +18,8 @@ pub enum AppError {
     Forbidden,
     #[error("not found")]
     NotFound,
+    #[error("conflicts with the current state")]
+    Conflict,
     #[error("a dependency is unavailable: {0}")]
     Unavailable(Source),
     #[error("internal error: {0}")]
@@ -55,6 +57,7 @@ impl IntoResponse for AppError {
             Self::Unauthorized => (StatusCode::UNAUTHORIZED, "Unauthorized"),
             Self::Forbidden => (StatusCode::FORBIDDEN, "Forbidden"),
             Self::NotFound => (StatusCode::NOT_FOUND, "Not found"),
+            Self::Conflict => (StatusCode::CONFLICT, "Conflict"),
             Self::Unavailable(_) => {
                 tracing::warn!(error = %self);
                 (StatusCode::SERVICE_UNAVAILABLE, "Service unavailable")

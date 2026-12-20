@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { zurichDay } from "../dates.ts";
 import { createEdition } from "../db.ts";
 import { expect, test } from "../fixtures.ts";
 
@@ -33,6 +34,7 @@ test("Section order", async ({ page }) => {
       { section: "Hungary", headline: "Budapest opens a rooftop garden" },
       { section: "Birmensdorf", headline: "Village choir fills the church" },
       { section: "Europe", headline: "Night trains return to the Alps" },
+      { section: "World", headline: "Coral reef grows back faster than expected" },
       { section: "On this day", headline: "Apollo 8 orbits the Moon", year: 1968 },
       { section: "On this day", headline: "The first crossword is printed", year: 1913 },
     ],
@@ -41,8 +43,8 @@ test("Section order", async ({ page }) => {
   await page.goto("/editions/2026-12-21");
 
   const regions = page.getByRole("region");
-  await expect(regions).toHaveCount(4);
-  for (const [index, name] of ["Birmensdorf", "Europe", "Hungary", "On this day"].entries()) {
+  await expect(regions).toHaveCount(5);
+  for (const [index, name] of ["Birmensdorf", "Europe", "World", "Hungary", "On this day"].entries()) {
     await expect(regions.nth(index)).toHaveAccessibleName(name);
   }
   await expect(region(page, "Hungary").getByRole("heading", { level: 3 })).toHaveText([
@@ -144,13 +146,6 @@ test("On this day story shows its year", async ({ page }) => {
   const apollo = region(page, "On this day").getByRole("article", { name: /Apollo 8 orbits the Moon/ });
   await expect(apollo.getByRole("heading")).toHaveText("1968 Apollo 8 orbits the Moon");
 });
-
-/** A day relative to today in Zurich, the day the server calls today, as YYYY-MM-DD. */
-function zurichDay(offset = 0): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Zurich" }).format(
-    new Date(Date.now() + offset * 24 * 60 * 60 * 1000),
-  );
-}
 
 test("Open an earlier edition", async ({ page }) => {
   await createEdition({ date: "2026-12-19" });

@@ -11,8 +11,6 @@ use jiff::civil::Date;
 use super::view::{self, Edition, Section, Status};
 use crate::schema::daily_news::{editions, stories, story_sources};
 
-const PUBLISHED: &str = "published";
-
 /// A published edition's own row.
 #[derive(Queryable)]
 pub struct EditionRecord {
@@ -60,7 +58,7 @@ pub async fn status_on(conn: &mut AsyncPgConnection, date: Date) -> QueryResult<
 /// The most recent published edition.
 pub async fn latest_published(conn: &mut AsyncPgConnection) -> QueryResult<Option<Edition>> {
     let latest = editions::table
-        .filter(editions::status.eq(PUBLISHED))
+        .filter(editions::status.eq(Status::Published.key()))
         .select(max(editions::date))
         .get_result::<Option<Date>>(conn)
         .await?;
@@ -74,7 +72,7 @@ pub async fn latest_published(conn: &mut AsyncPgConnection) -> QueryResult<Optio
 pub async fn published(conn: &mut AsyncPgConnection, date: Date) -> QueryResult<Option<Edition>> {
     let Some(record) = editions::table
         .filter(editions::date.eq(date))
-        .filter(editions::status.eq(PUBLISHED))
+        .filter(editions::status.eq(Status::Published.key()))
         // A published edition always has both, which the table's checks ensure.
         .select((
             editions::id,
@@ -103,13 +101,13 @@ pub async fn published(conn: &mut AsyncPgConnection, date: Date) -> QueryResult<
         .load(conn)
         .await?;
     let previous_date = editions::table
-        .filter(editions::status.eq(PUBLISHED))
+        .filter(editions::status.eq(Status::Published.key()))
         .filter(editions::date.lt(date))
         .select(max(editions::date))
         .get_result(conn)
         .await?;
     let next_date = editions::table
-        .filter(editions::status.eq(PUBLISHED))
+        .filter(editions::status.eq(Status::Published.key()))
         .filter(editions::date.gt(date))
         .select(min(editions::date))
         .get_result(conn)

@@ -3,8 +3,8 @@
 ## Why
 
 I want to start the day with good news I can trust: a short newspaper of inspiring, motivating or
-funny stories from where I live (Birmensdorf, Zurich, Switzerland), from Europe and from where my
-heart is (Hungary, Ukraine), plus a few stories from the past. Regular news sites are mostly bad
+funny stories from where I live (Birmensdorf, Zurich, Switzerland), from Europe and the rest of the
+world, and from where my heart is (Hungary, Ukraine), plus a few stories from the past. Regular news sites are mostly bad
 news and not in one place. An LLM that searches the web can find and write up such stories every
 morning, but only if every story stays tied to the real sources it came from. Daily News has no
 code yet, so this first story also brings up the API, the web app and their hosting.
@@ -58,6 +58,6 @@ None. There are no existing specs.
   TanStack Query, shadcn/ui), `test/` (end-to-end, with a mock OpenAI container), plus `.github/`
   and `scripts/` from the delivery skill templates.
 - New external dependency: the OpenAI API (Responses API with the web search tool and structured
-  output). It is paid per use; one edition is seven model calls with web search.
+  output). It is paid per use; one edition is eight model calls with web search.
 - Other repositories: `p07` (infrastructure as code). The OpenAI API key is stored by hand in the
   platform Key Vault as `daily-news-openai-api-key`.

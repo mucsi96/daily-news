@@ -3,6 +3,7 @@ use std::net::TcpStream;
 use std::process::ExitCode;
 use std::time::Duration;
 
+use daily_news_server::generation::OpenAi;
 use daily_news_server::{AppState, app, auth::Auth, config::Config, db};
 use tokio::net::TcpListener;
 use tokio::signal::unix::{SignalKind, signal};
@@ -64,7 +65,9 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
     // A server that cannot verify tokens does not start.
     let auth = Auth::connect(&config.oidc_issuer, &config.api_client_id).await?;
 
-    let app = app(AppState { pool, auth }).layer(
+    let openai = OpenAi::new(&config.openai)?;
+
+    let app = app(AppState { pool, auth, openai }).layer(
         TraceLayer::new_for_http()
             .make_span_with(DefaultMakeSpan::new().level(Level::INFO))
             .on_response(DefaultOnResponse::new().level(Level::INFO)),

@@ -2,6 +2,8 @@
 // resetting state.
 import pg from "pg";
 import { resetIdentity } from "./auth.ts";
+import { resetOpenAi } from "./openai.ts";
+import { type Section, sectionKeys } from "./sections.ts";
 
 const pool = new pg.Pool({
   host: "localhost",
@@ -14,6 +16,7 @@ const pool = new pg.Pool({
 /** Empties every app table, keeping Diesel's migration table, and resets the mocks. */
 export async function resetState(): Promise<void> {
   await resetIdentity();
+  await resetOpenAi();
   const { rows } = await pool.query<{ table_name: string }>(
     `SELECT table_name FROM information_schema.tables
      WHERE table_schema = 'daily_news' AND table_name <> '__diesel_schema_migrations'`,
@@ -24,18 +27,7 @@ export async function resetState(): Promise<void> {
   }
 }
 
-/** Sections by the names the page shows, mapped to the names the server stores. */
-const sectionKeys = {
-  Birmensdorf: "birmensdorf",
-  Zurich: "zurich",
-  Switzerland: "switzerland",
-  Europe: "europe",
-  Hungary: "hungary",
-  Ukraine: "ukraine",
-  "On this day": "on_this_day",
-} as const;
-
-export type Section = keyof typeof sectionKeys;
+export type { Section };
 
 export type SourceFixture = {
   publication: string;
@@ -130,4 +122,13 @@ export async function createEdition(edition: EditionFixture): Promise<{ id: stri
   } finally {
     client.release();
   }
+}
+
+/** The status of the edition for `date`, or null when that day has none. */
+export async function getEditionStatus(date: string): Promise<EditionFixture["status"] | null> {
+  const { rows } = await pool.query<{ status: EditionFixture["status"] }>(
+    "SELECT status FROM daily_news.editions WHERE date = $1",
+    [date],
+  );
+  return rows[0]?.status ?? null;
 }

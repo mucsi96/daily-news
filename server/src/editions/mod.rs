@@ -18,7 +18,8 @@ use crate::db::DbConn;
 use crate::error::AppError;
 use crate::extract::Path;
 
-use view::{Edition, Status};
+use view::Edition;
+pub(crate) use view::{REGIONS, Section, Status};
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -79,7 +80,8 @@ async fn by_date(
         .ok_or(AppError::NotFound)
 }
 
-fn today() -> Result<Date, AppError> {
+/// Today's date in Zurich, the only day an edition can be made for.
+pub(crate) fn today() -> Result<Date, AppError> {
     Timestamp::now()
         .in_tz(ZONE)
         .map(|now| now.date())

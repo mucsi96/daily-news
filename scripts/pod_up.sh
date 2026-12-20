@@ -11,11 +11,14 @@ cd "$PROJECT_DIR"
 if [ "${SKIP_BUILD:-}" = "1" ]; then
   echo "Skipping image build (SKIP_BUILD=1)..."
 else
-  echo "Building the server image and the client..."
+  echo "Building the images and the client..."
   podman build -t localhost/daily-news-server:test "$PROJECT_DIR/server" &
   SERVER_BUILD=$!
+  podman build -t localhost/daily-news-mock-openai:test "$PROJECT_DIR/test/mock_openai" &
+  MOCK_OPENAI_BUILD=$!
   (cd "$PROJECT_DIR/client" && npm run build)
   wait "$SERVER_BUILD"
+  wait "$MOCK_OPENAI_BUILD"
 fi
 
 echo "Cleaning up existing pod..."

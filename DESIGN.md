@@ -62,7 +62,7 @@ From top to bottom:
    edition number ("No. 42"), and "Good news only".
 3. **Lead story** across the first columns, with the largest headline, a one-line deck (subheading)
    in italic, and a drop cap on the first paragraph.
-4. **Sections** in this order: Birmensdorf, Zurich, Switzerland, Europe, Hungary, Ukraine. Each starts
+4. **Sections** in this order: Birmensdorf, Zurich, Switzerland, Europe, World, Hungary, Ukraine. Each starts
    with a section label in small caps over a rule. Stories in a section flow in columns.
 5. **On this day** is a boxed feature with a 1px border, for the stories from the past. Each one
    starts with its year in bold.
