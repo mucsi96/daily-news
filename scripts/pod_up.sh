@@ -2,10 +2,13 @@
 set -euo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-POD_NAME="daily-news-test"
+# One pod per checkout, so worktrees never replace each other's pod.
+CHECKOUT="$(basename "$PROJECT_DIR" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g')"
+POD_NAME="daily-news-test-$CHECKOUT"
+# test-pod.yaml with this checkout's pod name; pod_down.sh takes the pod down with it.
+POD_YAML="$PROJECT_DIR/test/.pod.yaml"
 # The pod's addresses, for the test suite, pod_down.sh and CI.
 POD_ENV="$PROJECT_DIR/test/.pod.env"
-BASE_URL="http://localhost:8150"
 MAX_WAIT=120
 
 # The pod's hostPath volumes are relative to the project root.
@@ -25,19 +28,38 @@ else
 fi
 
 echo "Cleaning up existing pod..."
-podman kube down "$PROJECT_DIR/test/test-pod.yaml" 2>/dev/null || true
 rm -f "$POD_ENV"
+if [ -f "$POD_YAML" ]; then
+  podman kube down "$POD_YAML" 2>/dev/null || true
+fi
+sed "s/^  name: daily-news-test\$/  name: $POD_NAME/" "$PROJECT_DIR/test/test-pod.yaml" > "$POD_YAML"
+grep -q "^  name: $POD_NAME\$" "$POD_YAML"
 
-echo "Starting pod..."
-podman kube play "$PROJECT_DIR/test/test-pod.yaml"
+echo "Starting pod $POD_NAME..."
+# Podman picks a free host port for each, on 127.0.0.1 only, so pods of other
+# checkouts and apps never clash and the test database stays off the network.
+podman kube play \
+  --publish 127.0.0.1::80 \
+  --publish 127.0.0.1::5432 \
+  --publish 127.0.0.1::8153 \
+  --publish 127.0.0.1::8154 \
+  "$POD_YAML"
+
+# The host port Podman chose for a container port, read from "127.0.0.1:<port>".
+host_port() {
+  local address
+  address="$(podman port "$POD_NAME-$1" "$2")"
+  echo "${address##*:}"
+}
 
 # Written before the health checks, so CI can collect the logs of a pod that never got healthy.
+BASE_URL="http://localhost:$(host_port traefik 80)"
 cat > "$POD_ENV" <<EOF
 POD_NAME=$POD_NAME
 BASE_URL=$BASE_URL
-DB_PORT=8152
-OIDC_URL=http://localhost:8153
-OPENAI_URL=http://localhost:8154
+DB_PORT=$(host_port db 5432)
+OIDC_URL=http://localhost:$(host_port mock-oidc 8153)
+OPENAI_URL=http://localhost:$(host_port mock-openai 8154)
 EOF
 
 container_state() {

@@ -7,8 +7,10 @@ description: Daily News's testing strategy, based on the Testing Trophy. Behavio
 
 > "The more your tests resemble the way your software is used, the more confidence they can give you." (Kent C. Dodds)
 
-Behavior is tested e2e against the **Podman test pod**. `podman kube play` starts it from
-`test/test-pod.yaml` (`scripts/pod_up.sh`, see `delivery`). The pod runs the real server image,
+Behavior is tested e2e against the **Podman test pod**. `scripts/pod_up.sh` (see `delivery`) renders
+`test/test-pod.yaml` into `test/.pod.yaml` (gitignored) with a pod name per checkout,
+`daily-news-test-<checkout directory>`, and starts it with `podman kube play`, so worktrees each run
+their own pod side by side. `scripts/pod_down.sh` takes down only that checkout's pod. The pod runs the real server image,
 PostgreSQL and the built client behind Traefik. Only systems we don't own are mocked:
 OIDC and the LLM (OpenAI). CI runs the same pod in its `test-e2e` job. `ui` tests run in Playwright Test,
 and `api` tests run in Vitest in Node.
@@ -94,7 +96,11 @@ database, so they never run at the same time.
   answers `/oauth2/userinfo`, standing in for the gateway. The server still verifies a real JWT.
   `signOut(context)` removes both. `api` tests send the token from `getAccessToken()` in the
   `authorization` header.
-- **Addresses.** `scripts/pod_up.sh` writes the pod's addresses to `test/.pod.env` (gitignored):
+- **Ports and addresses.** `test-pod.yaml` sets only container ports, never a `hostPort`. `pod_up.sh`
+  publishes Traefik (80), PostgreSQL (5432), mock OIDC (8153) and mock OpenAI (8154) with
+  `--publish 127.0.0.1::<containerPort>`, so Podman picks a free host port for each, bound to
+  `127.0.0.1` only, and the ports change on every start. It reads them back with `podman port` and
+  writes the pod's addresses to `test/.pod.env` (gitignored):
   `POD_NAME`, `BASE_URL`, `DB_PORT`, `OIDC_URL` and `OPENAI_URL`. `pod.ts` reads it and exports `pod`,
   and every helper builds its URLs from `pod`, never from a fixed port. Without the file, the suite
   fails with "Start the test pod with scripts/pod_up.sh". Traefik at `pod.baseUrl` is the only entry
