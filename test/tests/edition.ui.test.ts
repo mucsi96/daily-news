@@ -34,6 +34,7 @@ test("Section order", async ({ page }) => {
       { section: "Hungary", headline: "Budapest opens a rooftop garden" },
       { section: "Birmensdorf", headline: "Village choir fills the church" },
       { section: "Europe", headline: "Night trains return to the Alps" },
+      { section: "World", headline: "Coral reef grows back faster than expected" },
       { section: "On this day", headline: "Apollo 8 orbits the Moon", year: 1968 },
       { section: "On this day", headline: "The first crossword is printed", year: 1913 },
     ],
@@ -42,8 +43,8 @@ test("Section order", async ({ page }) => {
   await page.goto("/editions/2026-12-21");
 
   const regions = page.getByRole("region");
-  await expect(regions).toHaveCount(4);
-  for (const [index, name] of ["Birmensdorf", "Europe", "Hungary", "On this day"].entries()) {
+  await expect(regions).toHaveCount(5);
+  for (const [index, name] of ["Birmensdorf", "Europe", "World", "Hungary", "On this day"].entries()) {
     await expect(regions.nth(index)).toHaveAccessibleName(name);
   }
   await expect(region(page, "Hungary").getByRole("heading", { level: 3 })).toHaveText([

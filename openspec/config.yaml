@@ -6,7 +6,7 @@ context: |
   researched from real, current sources found on the web and written by an LLM;
   the LLM selects and rewrites, it never invents facts. Each story names and links
   its sources. Tone: inspiring, motivating or funny. Sections: Birmensdorf,
-  Zurich, Switzerland, Europe, Hungary, Ukraine, plus stories from the past.
+  Zurich, Switzerland, Europe, World, Hungary, Ukraine, plus stories from the past.
   The web edition looks like a real newspaper, and the print stylesheet turns it
   into a black-and-white newspaper page for a laser printer (DESIGN.md).
   Backend: Rust with Axum 0.8 on Tokio, Hyper and Tower, Serde for JSON.

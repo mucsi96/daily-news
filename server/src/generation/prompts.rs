@@ -58,6 +58,7 @@ pub fn region(region: Section, date: Date) -> Prompt {
         ),
         Section::Switzerland => ("Switzerland", Some(country("CH"))),
         Section::Europe => ("Europe", None),
+        Section::World => ("anywhere in the world, for the paper's World section", None),
         Section::Hungary => ("Hungary", Some(country("HU"))),
         Section::Ukraine => ("Ukraine", Some(country("UA"))),
         Section::OnThisDay => unreachable!("On this day is not a region"),

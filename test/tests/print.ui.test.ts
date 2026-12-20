@@ -135,8 +135,8 @@ function longest(section: Section, index: number, extra: Partial<StoryFixture> =
 }
 
 test("Full edition page count", async ({ page }) => {
-  // The lead is one of its region's two stories, so the largest edition has 12 regional stories.
-  const regions: Section[] = ["Birmensdorf", "Zurich", "Switzerland", "Europe", "Hungary", "Ukraine"];
+  // The lead is one of its region's two stories, so the largest edition has 14 regional stories.
+  const regions: Section[] = ["Birmensdorf", "Zurich", "Switzerland", "Europe", "World", "Hungary", "Ukraine"];
   await createEdition({
     date: "2026-12-20",
     stories: [
@@ -144,12 +144,12 @@ test("Full edition page count", async ({ page }) => {
         longest(region, 2 * r, { lead: r === 0 }),
         longest(region, 2 * r + 1),
       ]),
-      ...[1924, 1968, 1999].map((year, i) => longest("On this day", 12 + i, { year })),
+      ...[1924, 1968, 1999].map((year, i) => longest("On this day", 14 + i, { year })),
     ],
   });
 
   await page.goto("/editions/2026-12-20");
-  await expect(page.getByRole("article")).toHaveCount(15);
+  await expect(page.getByRole("article")).toHaveCount(17);
   const pdf = await page.pdf({ preferCSSPageSize: true });
 
   // Two sheets, printed on both sides.

@@ -72,7 +72,7 @@ the edition's date, and an edition for a past day would be written from today's 
 editions        id identity PK, date date UNIQUE, status text CHECK in (generating, published, failed),
                 number int NULL UNIQUE (set on publish), started_at, finished_at timestamptz
 stories         id identity PK, edition_id FK ON DELETE CASCADE, section text CHECK in
-                (birmensdorf, zurich, switzerland, europe, hungary, ukraine, on_this_day),
+                (birmensdorf, zurich, switzerland, europe, world, hungary, ukraine, on_this_day),
                 position int, is_lead bool, rating smallint, year int NULL,
                 headline text, deck text NULL, paragraphs text[], UNIQUE (edition_id, section, position)
 story_sources   id identity PK, story_id FK ON DELETE CASCADE, position int,
@@ -92,7 +92,7 @@ story_sources   id identity PK, story_id FK ON DELETE CASCADE, position int,
 `generation::run(date, deps)` where `deps` holds the pool, the OpenAI client and the clock:
 
 1. Mark the edition `generating` (insert, or flip a failed row).
-2. Seven requests in parallel (`futures::join_all`): six regions and "On this day". Each request is
+2. Eight requests in parallel (`futures::join_all`): seven regions and "On this day". Each request is
    retried once on a transport error, a 5xx, a 429 or an answer that doesn't parse.
 3. Load the history the rules need: source URLs of regional stories in the last 30 days, and
    `(year, url)` pairs of earlier "On this day" stories.
@@ -188,7 +188,7 @@ schema; `scripts/postgres_shell.sh`; the Observatory inventory.
 - [OpenAI changes the Responses API or web search output] → The client parses only the fields it
   needs; a parse failure fails that request, which is retried and then left out. The production
   check in the last group catches drift.
-- [Cost] → Seven calls with web search per day, plus at most two retries. The model name is
+- [Cost] → Eight calls with web search per day, plus at most two retries. The model name is
   one constant in the server's config, so a cheaper model is a one-line, reviewed change.
 - [The schedule runs in the server] → Only one replica is deployed. Two replicas would be safe
   anyway because `UNIQUE(date)` lets only one run start.

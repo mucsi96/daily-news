@@ -38,14 +38,14 @@ once it is published, without a reload.
 - **THEN** the API answers 403 and no edition is made
 
 ### Requirement: Each region is researched with web search
-The server SHALL research each region (Birmensdorf, Zurich, Switzerland, Europe, Hungary, Ukraine)
-in its own model request with web search, asking for inspiring, motivating or funny news from that
-region published in its recency window, written in English, as structured output of at most two
-stories.
+The server SHALL research each region (Birmensdorf, Zurich, Switzerland, Europe, World, Hungary,
+Ukraine) in its own model request with web search, asking for inspiring, motivating or funny news
+from that region published in its recency window, written in English, as structured output of at
+most two stories.
 
 #### Scenario: One request per region
 - **WHEN** an edition for 2026-12-21 is made
-- **THEN** the model receives six regional requests with web search enabled, each naming its region, the date 2026-12-21 and its recency window
+- **THEN** the model receives seven regional requests with web search enabled, each naming its region, the date 2026-12-21 and its recency window
 
 #### Scenario: Stories are in English
 - **GIVEN** research for Hungary whose sources are in Hungarian
@@ -69,8 +69,8 @@ results the web search returned for that request.
 
 ### Requirement: Stories are recent
 A regional story SHALL be dropped when its newest source was published before the region's recency
-window: 14 days for Birmensdorf, 7 days for Zurich, and 3 days for Switzerland, Europe, Hungary and
-Ukraine, counted back from the edition's date.
+window: 14 days for Birmensdorf, 7 days for Zurich, and 3 days for Switzerland, Europe, World,
+Hungary and Ukraine, counted back from the edition's date.
 
 #### Scenario: Old news is dropped
 - **GIVEN** an edition for 2026-12-21 and a Europe story whose newest source is from 2026-12-15

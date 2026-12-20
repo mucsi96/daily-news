@@ -33,13 +33,13 @@ An edition SHALL show the nameplate "Daily News", the weekday and date, and the 
 
 ### Requirement: Stories are grouped into sections in a fixed order
 An edition SHALL show its lead story first, then one section per region in the order Birmensdorf,
-Zurich, Switzerland, Europe, Hungary, Ukraine, then "On this day". A section with no stories is
+Zurich, Switzerland, Europe, World, Hungary, Ukraine, then "On this day". A section with no stories is
 not shown. Within a section, stories keep the order they were stored in.
 
 #### Scenario: Section order
-- **GIVEN** an edition with stories in the Hungary, Birmensdorf and Europe sections and two "On this day" stories
+- **GIVEN** an edition with stories in the Hungary, Birmensdorf, Europe and World sections and two "On this day" stories
 - **WHEN** the owner opens it
-- **THEN** the sections appear as Birmensdorf, Europe, Hungary, On this day
+- **THEN** the sections appear as Birmensdorf, Europe, World, Hungary, On this day
 
 #### Scenario: Empty section is omitted
 - **GIVEN** an edition with no Ukraine story

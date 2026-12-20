@@ -38,7 +38,7 @@ their publication names, not as addresses.
 - **THEN** the PDF text contains "Limmattaler Zeitung" and not the source's address
 
 ### Requirement: A full edition fits on two sheets
-An edition with a lead story, two stories in each of the six regions and three "On this day"
+An edition with a lead story, two stories in each of the seven regions and three "On this day"
 stories, at the lengths the generation allows, SHALL print on at most four A4 pages, so it fits on
 both sides of two sheets.
 

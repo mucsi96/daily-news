@@ -4,6 +4,7 @@ export const sectionKeys = {
   Zurich: "zurich",
   Switzerland: "switzerland",
   Europe: "europe",
+  World: "world",
   Hungary: "hungary",
   Ukraine: "ukraine",
   "On this day": "on_this_day",
@@ -13,4 +14,4 @@ export type Section = keyof typeof sectionKeys;
 
 export type Region = Exclude<Section, "On this day">;
 
-export const regions: Region[] = ["Birmensdorf", "Zurich", "Switzerland", "Europe", "Hungary", "Ukraine"];
+export const regions: Region[] = ["Birmensdorf", "Zurich", "Switzerland", "Europe", "World", "Hungary", "Ukraine"];

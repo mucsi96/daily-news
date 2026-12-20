@@ -72,7 +72,7 @@ describe("Starting an edition", () => {
 });
 
 describe("Research requests", () => {
-  const windows = { Birmensdorf: 14, Zurich: 7, Switzerland: 3, Europe: 3, Hungary: 3, Ukraine: 3 };
+  const windows = { Birmensdorf: 14, Zurich: 7, Switzerland: 3, Europe: 3, World: 3, Hungary: 3, Ukraine: 3 };
 
   test("One request per region", async () => {
     const today = zurichDay();

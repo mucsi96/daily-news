@@ -17,16 +17,18 @@ pub enum Section {
     Zurich,
     Switzerland,
     Europe,
+    World,
     Hungary,
     Ukraine,
     OnThisDay,
 }
 
-pub const REGIONS: [Section; 6] = [
+pub const REGIONS: [Section; 7] = [
     Section::Birmensdorf,
     Section::Zurich,
     Section::Switzerland,
     Section::Europe,
+    Section::World,
     Section::Hungary,
     Section::Ukraine,
 ];
@@ -39,6 +41,7 @@ impl Section {
             Self::Zurich => "zurich",
             Self::Switzerland => "switzerland",
             Self::Europe => "europe",
+            Self::World => "world",
             Self::Hungary => "hungary",
             Self::Ukraine => "ukraine",
             Self::OnThisDay => "on_this_day",
@@ -51,6 +54,7 @@ impl Section {
             Self::Zurich => "Zurich",
             Self::Switzerland => "Switzerland",
             Self::Europe => "Europe",
+            Self::World => "World",
             Self::Hungary => "Hungary",
             Self::Ukraine => "Ukraine",
             Self::OnThisDay => "On this day",
