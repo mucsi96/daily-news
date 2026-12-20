@@ -23,7 +23,7 @@ the real OpenAI API.
 
 - [x] 2.1 In `p07`, add `daily_news.tf` from `film_tracker.tf` without the volumes and excluded routes, with the app hostname `news.<dns zone>`: Postgres schema `daily_news`, `setup_app_base` with `db-url`/`db-username`/`db-password` and app secret `openai-api-key` from the platform Key Vault secret `daily-news-openai-api-key`, API registration with roles `readEditions` and `manageEditions` and workload identity `daily-news-api-workload-identity`, web registration, static website storage and forward auth; verify `terraform plan` shows only additions
 - [x] 2.2 In `p07`, add the `daily_news` entry to `backup.tf` (database only), add `daily-news` to `scripts/postgres_shell.sh`, and add `module.daily_news_app_base.dashboard_app` to the Observatory inventory in `observatory.tf`; verify `terraform plan` shows only the expected changes
-- [ ] 2.3 Store the OpenAI API key by hand in the platform Key Vault as `daily-news-openai-api-key`, apply `p07` after the owner approves, and verify the Daily News Key Vault contains `hostname`, `api-client-id`, `db-url`, `db-username`, `db-password`, `forward-auth-config`, `client-storage-config`, `k8s-config` and `openai-api-key`; tick this group in a Daily News PR that links the p07 PRs
+- [x] 2.3 Store the OpenAI API key by hand in the platform Key Vault as `daily-news-openai-api-key`, apply `p07` after the owner approves, and verify the Daily News Key Vault contains `hostname`, `api-client-id`, `db-url`, `db-username`, `db-password`, `forward-auth-config`, `client-storage-config`, `k8s-config` and `openai-api-key`; tick this group in a Daily News PR that links the p07 PRs
 
 ## 3. Deploy the paper to production
 
