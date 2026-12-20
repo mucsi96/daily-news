@@ -24,7 +24,7 @@ struct Inner {
     http: reqwest::Client,
     endpoint: String,
     api_key: String,
-    model: String,
+    model: &'static str,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -45,7 +45,7 @@ impl OpenAi {
             http: reqwest::Client::builder().timeout(TIMEOUT).build()?,
             endpoint: format!("{}/v1/responses", config.base_url),
             api_key: config.api_key.clone(),
-            model: config.model.clone(),
+            model: config.model,
         })))
     }
 
@@ -56,7 +56,7 @@ impl OpenAi {
             .http
             .post(&self.0.endpoint)
             .bearer_auth(&self.0.api_key)
-            .json(&request(&self.0.model, prompt))
+            .json(&request(self.0.model, prompt))
             .send()
             .await?;
         let status = response.status();

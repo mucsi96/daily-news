@@ -106,7 +106,7 @@ through the mock.
 
 ### OpenAI: Responses API with web search and structured output
 
-- `POST {OPENAI_BASE_URL}/v1/responses` with `model` (`OPENAI_MODEL`), `tools: [{ "type": "web_search" }]`
+- `POST {OPENAI_BASE_URL}/v1/responses` with `model` (a constant in the server's config), `tools: [{ "type": "web_search" }]`
   (the region requests add an approximate `user_location`: Birmensdorf and Zurich use city Zurich, CH),
   `include: ["web_search_call.action.sources"]`, and `text.format` a strict `json_schema`.
 - The schema asks for `stories: [{ headline, deck, paragraphs, rating (1-5), year?, sources: [{ publication, title, url, publishedOn }] }]`.
@@ -152,7 +152,6 @@ through the mock.
 | `api-client-id`, issuer | Key Vault / chart | mock OIDC |
 | `openai-api-key` | Key Vault (`p07` app secret) | any string |
 | `OPENAI_BASE_URL` | `https://api.openai.com` (deploy.sh) | mock OpenAI |
-| `OPENAI_MODEL` | deploy.sh, a current GPT model with web search | `test-model` |
 | `EDITION_SCHEDULE` | `05:00` (deploy.sh) | `manual` |
 
 Every value is required; the server does not start without it (`delivery`).
@@ -190,7 +189,7 @@ schema; `scripts/postgres_shell.sh`; the Observatory inventory.
   needs; a parse failure fails that request, which is retried and then left out. The production
   check in the last group catches drift.
 - [Cost] → Seven calls with web search per day, plus at most two retries. The model name is
-  config, so a cheaper model is a deploy change.
+  one constant in the server's config, so a cheaper model is a one-line, reviewed change.
 - [The schedule runs in the server] → Only one replica is deployed. Two replicas would be safe
   anyway because `UNIQUE(date)` lets only one run start.
 - [A full edition does not fit on one sheet] → At the generation's maximum lengths, two pages need

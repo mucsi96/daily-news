@@ -21,8 +21,12 @@ pub struct OpenAiConfig {
     pub api_key: String,
     /// `https://api.openai.com` in production, the mock in the test pod.
     pub base_url: String,
-    pub model: String,
+    pub model: &'static str,
 }
+
+/// A current model with web search and structured output. Part of the code, so
+/// a change of model is reviewed like a prompt change.
+const OPENAI_MODEL: &str = "gpt-6.2-sol";
 
 #[derive(Debug, thiserror::Error)]
 pub enum ConfigError {
@@ -88,8 +92,8 @@ impl Config {
 }
 
 impl OpenAiConfig {
-    /// The key comes from where the other secrets do; the address and the
-    /// model are deployment settings, so they are always environment variables.
+    /// The key comes from where the other secrets do; the address is a
+    /// deployment setting, so it is always an environment variable.
     fn new(api_key: String) -> Result<Self, ConfigError> {
         let base_url = required("OPENAI_BASE_URL")?;
         if !is_secure_or_local(&base_url) {
@@ -98,7 +102,7 @@ impl OpenAiConfig {
         Ok(Self {
             api_key,
             base_url: base_url.trim_end_matches('/').to_owned(),
-            model: required("OPENAI_MODEL")?,
+            model: OPENAI_MODEL,
         })
     }
 }
