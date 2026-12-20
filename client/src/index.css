@@ -2,6 +2,7 @@
 @import "shadcn/tailwind.css";
 /* The app's theme: shadcn variables mapped onto the --dn-* newsprint palette (see DESIGN.md). */
 @import "../../design/shadcn-theme.css";
+@import "./edition/print.css";
 
 /* DESIGN.md typography: justified serif body, indented paragraphs with no gap between them. */
 @utility story-body {

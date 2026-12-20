@@ -14,7 +14,9 @@ export function Story({
 
   return (
     <article aria-labelledby={headlineId} className="mb-6">
-      <header className="break-inside-avoid break-after-avoid">
+      <header
+        className={`break-inside-avoid break-after-avoid ${lead ? "print:[column-span:all]" : ""}`}
+      >
         <Headline
           id={headlineId}
           className={
