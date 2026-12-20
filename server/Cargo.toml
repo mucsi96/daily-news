@@ -8,6 +8,9 @@ publish = false
 axum = { version = "0.8", features = ["macros"] }
 axum-extra = { version = "0.12", features = ["typed-header"] }
 axum-jwt-auth = "0.8"
+azure_core = "1"
+azure_identity = "1"
+azure_security_keyvault_secrets = "1"
 diesel = { version = "2", default-features = false, features = ["postgres_backend", "jiff"] }
 diesel-async = { version = "0.10", features = ["postgres", "bb8", "migrations"] }
 diesel_migrations = "2"
