@@ -2,6 +2,7 @@
 //! keeping only the stories the paper's rules allow.
 
 mod openai;
+mod plain;
 mod prompts;
 mod selection;
 mod store;

@@ -8,6 +8,8 @@
 @utility story-body {
   text-align: justify;
   hyphens: auto;
+  /* A word too long to hyphenate, such as an address, breaks inside its column. */
+  overflow-wrap: anywhere;
   text-wrap: pretty;
   font-size: 1.0625rem;
   line-height: 1.55;

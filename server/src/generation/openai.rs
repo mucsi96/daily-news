@@ -9,6 +9,7 @@ use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::plain::plain;
 use super::prompts::{Location, Prompt, stories_schema};
 use super::selection::{Candidate, Research, Source};
 use crate::config::OpenAiConfig;
@@ -314,17 +315,19 @@ impl Annotation {
     }
 }
 
+/// The story as the paper prints it: plain text, so the rules count only its prose.
 fn candidate(story: AnswerStory) -> Candidate {
+    let text = |text: &str| plain(text).trim().to_owned();
     Candidate {
-        headline: story.headline.trim().to_owned(),
+        headline: text(&story.headline),
         deck: story
             .deck
-            .map(|deck| deck.trim().to_owned())
+            .map(|deck| text(&deck))
             .filter(|deck| !deck.is_empty()),
         paragraphs: story
             .paragraphs
-            .into_iter()
-            .map(|paragraph| paragraph.trim().to_owned())
+            .iter()
+            .map(|paragraph| text(paragraph))
             .collect(),
         // Out of range is the same as no rating: the rules drop the story.
         rating: i16::try_from(story.rating).unwrap_or(0),

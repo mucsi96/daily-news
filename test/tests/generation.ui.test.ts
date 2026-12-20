@@ -119,6 +119,28 @@ test("Overlong story is dropped", async ({ page }) => {
   await expect(story(page, "Glacier choir sings for four hundred words")).toHaveCount(0);
 });
 
+test("Inline citation is removed", async ({ page }) => {
+  const source = "https://birmensdorfer.ch/getroffen/";
+  await scriptSection("Birmensdorf", {
+    stories: [
+      modelStory("Gymnast leads the village club", {
+        paragraphs: [`She was the first from the club to compete at a Swiss championship. ([birmensdorfer.ch](${source}))`],
+        sources: [modelSource(source, { publication: "Birmensdorfer" })],
+      }),
+    ],
+  });
+
+  await page.goto("/");
+  await printTodaysEdition(page).click();
+
+  const article = story(page, "Gymnast leads the village club");
+  await expect(article.getByRole("paragraph").filter({ hasText: "championship" })).toHaveText(
+    "She was the first from the club to compete at a Swiss championship.",
+    untilPrinted,
+  );
+  await expect(article.getByRole("link", { name: "Birmensdorfer" })).toHaveAttribute("href", source);
+});
+
 test("Old news is dropped", async ({ page }) => {
   await scriptSection("Europe", {
     stories: [

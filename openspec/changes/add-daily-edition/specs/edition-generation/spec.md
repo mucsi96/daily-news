@@ -101,6 +101,16 @@ dropped.
 - **WHEN** the edition is made
 - **THEN** that story is not published
 
+### Requirement: Story text is plain prose
+A story's headline, deck and paragraphs SHALL be plain text. Links the model writes into them SHALL
+be reduced to their text, and citations in parentheses SHALL be removed, because a story names its
+sources only on its "Sources" line.
+
+#### Scenario: Inline citation is removed
+- **GIVEN** the model writes a Birmensdorf paragraph ending in "championship. ([birmensdorfer.ch](https://birmensdorfer.ch/getroffen/))"
+- **WHEN** the edition is published
+- **THEN** the paragraph ends in "championship." and shows no address
+
 ### Requirement: One story is the lead
 The edition's lead story SHALL be the kept regional story the model rated most uplifting; a tie goes
 to the region that comes first in section order.
