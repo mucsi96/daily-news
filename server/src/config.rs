@@ -1,5 +1,7 @@
 use std::env;
 
+use azure_identity::WorkloadIdentityCredential;
+use azure_security_keyvault_secrets::SecretClient;
 use url::Url;
 
 /// Settings read at startup. A missing value stops the server.
@@ -16,6 +18,13 @@ pub struct Config {
 pub enum ConfigError {
     #[error("environment variable {0} is required")]
     Missing(&'static str),
+    #[error("Key Vault secret {0} is required")]
+    MissingSecret(&'static str),
+    #[error("reading Key Vault secret {name} failed: {source}")]
+    KeyVault {
+        name: &'static str,
+        source: azure_core::Error,
+    },
     #[error("DB_URL must be a postgres:// URL with a host")]
     InvalidDbUrl,
     #[error("OIDC_ISSUER must be an HTTPS URL, or HTTP on localhost")]
@@ -23,7 +32,17 @@ pub enum ConfigError {
 }
 
 impl Config {
-    pub fn from_env() -> Result<Self, ConfigError> {
+    /// In production `AZURE_KEYVAULT_ENDPOINT` is set and the settings come from
+    /// the app's Key Vault through workload identity. Elsewhere (the test pod)
+    /// they come from environment variables.
+    pub async fn load() -> Result<Self, ConfigError> {
+        match optional("AZURE_KEYVAULT_ENDPOINT") {
+            Some(endpoint) => Self::from_key_vault(&endpoint).await,
+            None => Self::from_env(),
+        }
+    }
+
+    fn from_env() -> Result<Self, ConfigError> {
         Ok(Self {
             database_url: database_url(
                 &required("DB_URL")?,
@@ -34,13 +53,50 @@ impl Config {
             api_client_id: required("API_CLIENT_ID")?,
         })
     }
+
+    async fn from_key_vault(endpoint: &str) -> Result<Self, ConfigError> {
+        let key_vault_error = |source| ConfigError::KeyVault {
+            name: "AZURE_KEYVAULT_ENDPOINT",
+            source,
+        };
+        let credential = WorkloadIdentityCredential::new(None).map_err(key_vault_error)?;
+        let client = SecretClient::new(endpoint, credential, None).map_err(key_vault_error)?;
+        Ok(Self {
+            database_url: database_url(
+                &secret(&client, "db-url").await?,
+                &secret(&client, "db-username").await?,
+                &secret(&client, "db-password").await?,
+            )?,
+            oidc_issuer: oidc_issuer(entra_issuer(&secret(&client, "tenant-id").await?))?,
+            api_client_id: secret(&client, "api-client-id").await?,
+        })
+    }
+}
+
+fn optional(name: &str) -> Option<String> {
+    env::var(name).ok().filter(|value| !value.is_empty())
 }
 
 fn required(name: &'static str) -> Result<String, ConfigError> {
-    env::var(name)
-        .ok()
-        .filter(|value| !value.is_empty())
-        .ok_or(ConfigError::Missing(name))
+    optional(name).ok_or(ConfigError::Missing(name))
+}
+
+async fn secret(client: &SecretClient, name: &'static str) -> Result<String, ConfigError> {
+    let error = |source| ConfigError::KeyVault { name, source };
+    client
+        .get_secret(name, None)
+        .await
+        .map_err(error)?
+        .into_model()
+        .map_err(error)?
+        .value
+        .filter(|value| !value.trim().is_empty())
+        .ok_or(ConfigError::MissingSecret(name))
+}
+
+/// The issuer of the v2.0 access tokens Microsoft Entra ID issues for the tenant.
+fn entra_issuer(tenant_id: &str) -> String {
+    format!("https://login.microsoftonline.com/{tenant_id}/v2.0")
 }
 
 /// Adds the credentials to the URL and selects the app's schema, so that the

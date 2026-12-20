@@ -72,6 +72,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: client/package-lock.json
+      - name: Check static build preparation
+        run: node --test scripts/prepare-client.test.mjs
       - name: Lint, test and build client
         working-directory: client
         run: |
@@ -159,3 +161,182 @@ jobs:
             echo "=== $container ==="
             podman logs "$container" 2>&1 || true
           done
+
+  publish-server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    concurrency:
+      group: ${{ github.workflow }}-publish-server-${{ github.ref }}
+      cancel-in-progress: false
+    needs: test-e2e
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      contents: write
+      packages: write
+    outputs:
+      version: ${{ steps.get_next_version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Get next version
+        id: get_next_version
+        uses: mucsi96/get-next-version@main
+        with:
+          prefix: server
+          src: server
+      - uses: docker/setup-buildx-action@v4
+        if: steps.get_next_version.outputs.hasNextVersion == 'true'
+      - name: Login to GHCR
+        if: steps.get_next_version.outputs.hasNextVersion == 'true'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # Build, check, then push - never build-and-push - so an image that cannot start never reaches GHCR.
+      - name: Build server image
+        if: steps.get_next_version.outputs.hasNextVersion == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: server
+          load: true
+          tags: ghcr.io/${{ github.repository }}-server:${{ steps.get_next_version.outputs.version }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=server
+          cache-to: type=gha,mode=max,scope=server
+      - name: Check the server executable runs
+        if: steps.get_next_version.outputs.hasNextVersion == 'true'
+        run: timeout 60 docker run --rm "ghcr.io/${{ github.repository }}-server:${{ steps.get_next_version.outputs.version }}" --version
+      - name: Push server image
+        if: steps.get_next_version.outputs.hasNextVersion == 'true'
+        run: docker push "ghcr.io/${{ github.repository }}-server:${{ steps.get_next_version.outputs.version }}"
+      # Tag the tested commit, even if main has advanced.
+      - name: Create release
+        if: steps.get_next_version.outputs.hasNextVersion == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.get_next_version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+
+  publish-client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: ${{ github.workflow }}-publish-client-${{ github.ref }}
+      cancel-in-progress: false
+    needs: test-e2e
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.get_next_version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Get next version
+        id: get_next_version
+        uses: mucsi96/get-next-version@main
+        with:
+          prefix: client
+          src: client
+      - name: Download tested static client
+        if: steps.get_next_version.outputs.hasNextVersion == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: client-static
+          path: /tmp/client-static
+      - name: Package client release
+        if: steps.get_next_version.outputs.hasNextVersion == 'true'
+        run: tar -czf /tmp/client-static.tar.gz -C /tmp/client-static .
+      - name: Create release
+        if: steps.get_next_version.outputs.hasNextVersion == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.get_next_version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          files: /tmp/client-static.tar.gz
+
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: ${{ github.workflow }}-deploy
+      cancel-in-progress: false
+    needs: [publish-server, publish-client]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - name: Download tested static client
+        uses: actions/download-artifact@v8
+        with:
+          name: client-static
+          path: client-static
+
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Prepare static client URLs
+        id: client
+        env:
+          AZURE_KEYVAULT_NAME: ${{ secrets.AZURE_KEYVAULT_NAME }}
+        run: |
+          config=$(az keyvault secret show --vault-name "$AZURE_KEYVAULT_NAME" --name client-storage-config --query value -o tsv)
+          account=$(jq -er '.account_name' <<< "$config")
+          assets_url=$(jq -er '.assets_base_url' <<< "$config")
+          hostname=$(az keyvault secret show --vault-name "$AZURE_KEYVAULT_NAME" --name hostname --query value -o tsv)
+          node scripts/prepare-client.mjs client-static client-publish "$assets_url" "https://$hostname"
+          echo "account=$account" >> "$GITHUB_OUTPUT"
+
+      # Empty both containers, upload assets, upload index last. Brief downtime is accepted.
+      - name: Publish client assets then document
+        uses: azure/cli@v3
+        env:
+          STORAGE_ACCOUNT: ${{ steps.client.outputs.account }}
+        with:
+          inlineScript: |
+            set -euo pipefail
+            az storage blob delete-batch --auth-mode login --account-name "$STORAGE_ACCOUNT" \
+              --source '$web' --only-show-errors --output none
+            az storage blob delete-batch --auth-mode login --account-name "$STORAGE_ACCOUNT" \
+              --source assets --only-show-errors --output none
+            az storage blob upload-batch --auth-mode login --account-name "$STORAGE_ACCOUNT" \
+              --destination assets --source client-publish/assets --overwrite true \
+              --content-cache-control 'public, max-age=31536000, immutable' --only-show-errors --output none
+            if [ -f client-publish/assets/manifest.webmanifest ]; then
+              az storage blob upload --auth-mode login --account-name "$STORAGE_ACCOUNT" \
+                --container-name assets --name manifest.webmanifest --file client-publish/assets/manifest.webmanifest \
+                --overwrite true --content-type application/manifest+json \
+                --content-cache-control 'public, max-age=31536000, immutable' --only-show-errors --output none
+            fi
+            az storage blob upload --auth-mode login --account-name "$STORAGE_ACCOUNT" \
+              --container-name '$web' --name index.html --file client-publish/documents/index.html \
+              --overwrite true --content-type text/html --content-cache-control no-store \
+              --only-show-errors --output none
+
+      - uses: azure/use-kubelogin@v1
+        with:
+          kubelogin-version: v0.2.7
+
+      - name: Connect to Twingate
+        uses: twingate/github-action@v1
+        with:
+          service-key: ${{ secrets.TWINGATE_SERVICE_KEY }}
+
+      - name: Deploy API and static website
+        env:
+          AZURE_KEYVAULT_NAME: ${{ secrets.AZURE_KEYVAULT_NAME }}
+          SERVER_IMAGE: ghcr.io/${{ github.repository }}-server:${{ needs.publish-server.outputs.version }}
+        run: scripts/deploy.sh
