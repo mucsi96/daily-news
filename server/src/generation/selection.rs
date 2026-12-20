@@ -4,6 +4,7 @@
 use std::cmp::Reverse;
 use std::collections::HashSet;
 
+use jiff::ToSpan;
 use jiff::civil::Date;
 
 use super::url;
@@ -62,23 +63,34 @@ pub fn recency_window_days(region: Section) -> i64 {
     }
 }
 
-/// Keeps at most two stories per region that follow the paper's source and
-/// length rules, and makes the highest rated one the lead.
-pub fn select(mut research: Vec<(Section, Research)>) -> Outcome {
+/// What earlier editions already told, for the repeat rules.
+#[derive(Debug, Default)]
+pub struct History {
+    /// Source addresses of the regional stories published in the 30 days
+    /// before the edition.
+    pub regional_sources: Vec<String>,
+}
+
+/// Keeps at most two stories per region that follow the paper's source,
+/// length, recency and repeat rules for the edition on `date`, and makes the
+/// highest rated one the lead.
+pub fn select(date: Date, mut research: Vec<(Section, Research)>, history: &History) -> Outcome {
+    let told_before = normalized(&history.regional_sources);
     research.sort_by_key(|(section, _)| *section);
     let kept: Vec<(Section, usize, Candidate)> = research
         .into_iter()
         .flat_map(|(section, research)| {
-            let found: HashSet<String> = research
-                .found
-                .iter()
-                .filter_map(|address| url::normalize(address))
-                .collect();
+            let found = normalized(&research.found);
+            let earliest = date.saturating_sub(recency_window_days(section).days());
+            let told_before = &told_before;
             research
                 .stories
                 .into_iter()
                 .filter(move |story| {
-                    has_newspaper_lengths(story) && has_found_sources(story, &found)
+                    has_newspaper_lengths(story)
+                        && has_found_sources(story, &found)
+                        && is_recent(story, earliest)
+                        && !is_told_before(story, told_before)
                 })
                 .take(STORIES_PER_REGION)
                 .enumerate()
@@ -143,11 +155,44 @@ fn has_found_sources(story: &Candidate, found: &HashSet<String>) -> bool {
         })
 }
 
+fn normalized(addresses: &[String]) -> HashSet<String> {
+    addresses
+        .iter()
+        .filter_map(|address| url::normalize(address))
+        .collect()
+}
+
+/// The newest source was published on or after `earliest`.
+fn is_recent(story: &Candidate, earliest: Date) -> bool {
+    story
+        .sources
+        .iter()
+        .filter_map(|source| source.published_on)
+        .max()
+        .is_some_and(|newest| newest >= earliest)
+}
+
+/// Any of its sources is one an earlier story already used.
+fn is_told_before(story: &Candidate, told_before: &HashSet<String>) -> bool {
+    story
+        .sources
+        .iter()
+        .filter_map(|source| url::normalize(&source.url))
+        .any(|address| told_before.contains(&address))
+}
+
 #[cfg(test)]
 mod tests {
     use jiff::civil::date;
 
     use super::*;
+
+    const EDITION: Date = date(2026, 12, 21);
+
+    /// The edition for 2026-12-21 with no earlier editions.
+    fn select_today(research: Vec<(Section, Research)>) -> Outcome {
+        select(EDITION, research, &History::default())
+    }
 
     fn source(url: &str) -> Source {
         Source {
@@ -313,7 +358,7 @@ mod tests {
             .iter()
             .map(|(name, candidate, _)| {
                 let research = found_all(vec![candidate.clone()]);
-                let kept = !published(select(vec![(Section::Zurich, research)])).is_empty();
+                let kept = !published(select_today(vec![(Section::Zurich, research)])).is_empty();
                 (*name, kept)
             })
             .collect();
@@ -335,7 +380,7 @@ mod tests {
         };
 
         assert_eq!(
-            kept_headlines(select(vec![(Section::Zurich, research)])),
+            kept_headlines(select_today(vec![(Section::Zurich, research)])),
             [(Section::Zurich, "Real story".to_owned())]
         );
     }
@@ -356,7 +401,7 @@ mod tests {
         };
 
         assert_eq!(
-            kept_headlines(select(vec![(Section::Birmensdorf, research)])),
+            kept_headlines(select_today(vec![(Section::Birmensdorf, research)])),
             [(
                 Section::Birmensdorf,
                 "Village choir fills the church".to_owned()
@@ -373,7 +418,7 @@ mod tests {
         };
 
         assert_eq!(
-            select(vec![
+            select_today(vec![
                 (Section::Hungary, hungary),
                 (
                     Section::Zurich,
@@ -399,7 +444,7 @@ mod tests {
         ]);
 
         assert_eq!(
-            kept_headlines(select(vec![(Section::Europe, research)])),
+            kept_headlines(select_today(vec![(Section::Europe, research)])),
             [
                 (Section::Europe, "First".to_owned()),
                 (Section::Europe, "Second".to_owned())
@@ -414,7 +459,7 @@ mod tests {
             ..story(headline)
         };
 
-        let placed = published(select(vec![
+        let placed = published(select_today(vec![
             (Section::Ukraine, found_all(vec![rated("Kyiv", 5)])),
             (
                 Section::Birmensdorf,
@@ -445,7 +490,7 @@ mod tests {
             ..story(headline)
         };
 
-        let leads: Vec<String> = published(select(vec![(
+        let leads: Vec<String> = published(select_today(vec![(
             Section::Zurich,
             found_all(vec![rated("Tram", 4), rated("Lake", 4)]),
         )]))
@@ -457,17 +502,87 @@ mod tests {
     }
 
     #[test]
+    fn keeps_a_story_whose_newest_source_is_in_its_regions_window() {
+        let published_on = |region, published_on| {
+            let mut candidate = story("Village choir fills the church");
+            candidate.sources[0].published_on = Some(published_on);
+            !published(select_today(vec![(region, found_all(vec![candidate]))])).is_empty()
+        };
+        let cases = [
+            (Section::Birmensdorf, date(2026, 12, 7), true),
+            (Section::Birmensdorf, date(2026, 12, 6), false),
+            (Section::Zurich, date(2026, 12, 14), true),
+            (Section::Zurich, date(2026, 12, 13), false),
+            (Section::Switzerland, date(2026, 12, 18), true),
+            (Section::Switzerland, date(2026, 12, 17), false),
+            (Section::Europe, date(2026, 12, 18), true),
+            (Section::Europe, date(2026, 12, 17), false),
+            (Section::World, date(2026, 12, 18), true),
+            (Section::World, date(2026, 12, 17), false),
+            (Section::Hungary, date(2026, 12, 18), true),
+            (Section::Hungary, date(2026, 12, 17), false),
+            (Section::Ukraine, date(2026, 12, 18), true),
+            (Section::Ukraine, date(2026, 12, 17), false),
+            (Section::Europe, EDITION, true),
+        ];
+
+        let outcomes: Vec<(Section, Date, bool)> = cases
+            .iter()
+            .map(|&(region, day, _)| (region, day, published_on(region, day)))
+            .collect();
+        assert_eq!(outcomes, cases);
+    }
+
+    #[test]
+    fn the_newest_source_decides_whether_a_story_is_recent() {
+        let mut candidate = story("Night trains return to the Alps");
+        let mut background = source("https://example.ch/night-train-history");
+        background.published_on = Some(date(2025, 3, 1));
+        candidate.sources.insert(0, background);
+
+        assert_eq!(
+            kept_headlines(select_today(vec![(
+                Section::Europe,
+                found_all(vec![candidate])
+            )])),
+            [(
+                Section::Europe,
+                "Night trains return to the Alps".to_owned()
+            )]
+        );
+    }
+
+    #[test]
+    fn drops_a_story_with_a_source_an_earlier_regional_story_used() {
+        let mut repeated = story("Choir sings again");
+        repeated.sources.push(source("https://Example.ch/choir/"));
+        let research = found_all(vec![repeated, story("Fresh story")]);
+        let history = History {
+            regional_sources: vec!["https://example.ch/choir?utm_medium=email".to_owned()],
+        };
+
+        assert_eq!(
+            kept_headlines(select(
+                EDITION,
+                vec![(Section::Birmensdorf, research)],
+                &history
+            )),
+            [(Section::Birmensdorf, "Fresh story".to_owned())]
+        );
+    }
+
+    #[test]
     fn fails_when_no_story_is_kept() {
         let mut without_sources = story("Without sources");
         without_sources.sources.clear();
 
-        assert_eq!(select(vec![]), Outcome::Fail);
+        assert_eq!(select_today(vec![]), Outcome::Fail);
         assert_eq!(
-            select(vec![(Section::Hungary, found_all(vec![]))]),
+            select_today(vec![(Section::Hungary, found_all(vec![]))]),
             Outcome::Fail
         );
         assert_eq!(
-            select(vec![(Section::Hungary, found_all(vec![without_sources]))]),
+            select_today(vec![(Section::Hungary, found_all(vec![without_sources]))]),
             Outcome::Fail
         );
     }

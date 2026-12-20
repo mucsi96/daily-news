@@ -1,11 +1,11 @@
 use diesel::dsl::{max, now};
 use diesel::{ExpressionMethods, Insertable, OptionalExtension, QueryDsl, QueryResult};
 use diesel_async::{AsyncConnection, AsyncPgConnection, RunQueryDsl};
-use jiff::Timestamp;
 use jiff::civil::Date;
+use jiff::{Timestamp, ToSpan};
 
 use super::selection::Placed;
-use crate::editions::Status;
+use crate::editions::{Section, Status};
 use crate::schema::daily_news::{editions, stories, story_sources};
 
 /// Marks the edition for `date` as being made: a new one, or a failed one
@@ -135,6 +135,23 @@ pub async fn publish(
         Ok(())
     })
     .await
+}
+
+/// Source addresses of the regional stories published in the 30 days before
+/// `date`, which the edition for `date` must not tell again.
+pub async fn regional_sources_before(
+    conn: &mut AsyncPgConnection,
+    date: Date,
+) -> QueryResult<Vec<String>> {
+    story_sources::table
+        .inner_join(stories::table.inner_join(editions::table))
+        .filter(editions::status.eq(Status::Published.key()))
+        .filter(editions::date.ge(date.saturating_sub(30.days())))
+        .filter(editions::date.lt(date))
+        .filter(stories::section.ne(Section::OnThisDay.key()))
+        .select(story_sources::url)
+        .load(conn)
+        .await
 }
 
 /// Gives the edition up, keeping no stories, so it can be tried again.
