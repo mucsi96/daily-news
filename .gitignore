@@ -34,4 +34,5 @@
 /test/playwright-report/
 /test/.pod.env
 /test/.pod.yaml
+/test/.*.iid
 /client/dist/

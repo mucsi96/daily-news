@@ -7,7 +7,7 @@
 
 ## 2. Each pod runs its own build
 
-- [ ] 2.1 Make `scripts/pod_up.sh` build the server and mock OpenAI images with `--iidfile` and substitute the image IDs into `test/.pod.yaml`. Keep the `:test` tags when `SKIP_BUILD=1`. Verify: after `scripts/pod_up.sh` in worktree A, rebuild the server image in worktree B, then check that `podman inspect --format '{{.Image}}'` on A's server container still matches A's iidfile and A's `npm test` passes; CI (`SKIP_BUILD=1`) is green.
+- [x] 2.1 Make `scripts/pod_up.sh` build the server and mock OpenAI images with `--iidfile` and substitute the image IDs into `test/.pod.yaml`. Keep the `:test` tags when `SKIP_BUILD=1`. Verify: after `scripts/pod_up.sh` in worktree A, rebuild the server image in worktree B, then check that `podman inspect --format '{{.Image}}'` on A's server container still matches A's iidfile and A's `npm test` passes; CI (`SKIP_BUILD=1`) is green.
 
 ## Workflow follow-up
 
