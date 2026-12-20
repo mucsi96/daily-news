@@ -22,6 +22,8 @@ export type ModelStory = {
   paragraphs: string[];
   /** How uplifting the model finds it, 1-5. */
   rating: number;
+  /** Only "On this day" stories have one: the year the event happened. */
+  year?: number;
   sources: ModelSource[];
 };
 

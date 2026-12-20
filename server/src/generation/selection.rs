@@ -27,6 +27,8 @@ pub struct Candidate {
     pub paragraphs: Vec<String>,
     /// How uplifting the model found it, 1 to 5.
     pub rating: i16,
+    /// The year it happened, for a story from the past.
+    pub year: Option<i32>,
     pub sources: Vec<Source>,
 }
 
@@ -70,39 +72,45 @@ pub struct History {
     /// Source addresses of the regional stories published in the 30 days
     /// before the edition.
     pub regional_sources: Vec<String>,
+    /// The year and each source address of every "On this day" story
+    /// published before the edition.
+    pub past_stories: Vec<(i32, String)>,
 }
 
-/// Keeps at most two stories per region that follow the paper's source,
-/// length, recency and repeat rules for the edition on `date`, and makes the
-/// highest rated one the lead.
+/// Keeps at most two stories per region and three from the past that follow
+/// the paper's source, length, recency, year and repeat rules for the edition
+/// on `date`, and makes the highest rated regional one the lead.
 pub fn select(date: Date, mut research: Vec<(Section, Research)>, history: &History) -> Outcome {
-    let told_before = normalized(&history.regional_sources);
+    let told = Told {
+        regional: normalized(&history.regional_sources),
+        past: history
+            .past_stories
+            .iter()
+            .filter_map(|(year, address)| Some((*year, url::normalize(address)?)))
+            .collect(),
+    };
     research.sort_by_key(|(section, _)| *section);
     let kept: Vec<(Section, usize, Candidate)> = research
         .into_iter()
         .flat_map(|(section, research)| {
             let found = normalized(&research.found);
-            let earliest = date.saturating_sub(recency_window_days(section).days());
-            let told_before = &told_before;
+            let told = &told;
             research
                 .stories
                 .into_iter()
-                .filter(move |story| {
-                    has_newspaper_lengths(story)
-                        && has_found_sources(story, &found)
-                        && is_recent(story, earliest)
-                        && !is_told_before(story, told_before)
-                })
-                .take(STORIES_PER_REGION)
+                .filter(move |story| is_kept(date, section, story, &found, told))
+                .take(stories_per_section(section))
                 .enumerate()
                 .map(move |(position, story)| (section, position, story))
         })
         .collect();
 
     // The first of the highest rated, so a tie goes to the earlier section.
+    // Stories from the past never lead, so without news the edition fails.
     let lead = kept
         .iter()
         .enumerate()
+        .filter(|(_, (section, _, _))| *section != Section::OnThisDay)
         .max_by_key(|(index, (_, _, story))| (story.rating, Reverse(*index)))
         .map(|(index, _)| index);
     let Some(lead) = lead else {
@@ -113,7 +121,7 @@ pub fn select(date: Date, mut research: Vec<(Section, Research)>, history: &Hist
             .enumerate()
             .map(|(index, (section, position, story))| Placed {
                 section,
-                // At most STORIES_PER_REGION, so it always fits.
+                // At most three, so it always fits.
                 position: position as i32,
                 is_lead: index == lead,
                 story,
@@ -122,7 +130,42 @@ pub fn select(date: Date, mut research: Vec<(Section, Research)>, history: &Hist
     )
 }
 
-const STORIES_PER_REGION: usize = 2;
+fn stories_per_section(section: Section) -> usize {
+    match section {
+        Section::OnThisDay => 3,
+        _ => 2,
+    }
+}
+
+/// What earlier editions told, normalized for comparing.
+struct Told {
+    regional: HashSet<String>,
+    past: HashSet<(i32, String)>,
+}
+
+/// Every story follows the source and length rules; a regional one must also
+/// be recent and new, and one from the past earlier than the edition and not
+/// the same event told before.
+fn is_kept(
+    date: Date,
+    section: Section,
+    story: &Candidate,
+    found: &HashSet<String>,
+    told: &Told,
+) -> bool {
+    has_newspaper_lengths(story)
+        && has_found_sources(story, found)
+        && match section {
+            Section::OnThisDay => {
+                story.year.is_some_and(|year| year < i32::from(date.year()))
+                    && !is_same_event_told_before(story, &told.past)
+            }
+            region => {
+                let earliest = date.saturating_sub(recency_window_days(region).days());
+                is_recent(story, earliest) && !is_told_before(story, &told.regional)
+            }
+        }
+}
 
 fn has_newspaper_lengths(story: &Candidate) -> bool {
     let words: usize = story
@@ -182,6 +225,17 @@ fn is_told_before(story: &Candidate, told_before: &HashSet<String>) -> bool {
         .any(|address| told_before.contains(&address))
 }
 
+/// An earlier story from the past has its year and shares one of its sources.
+fn is_same_event_told_before(story: &Candidate, told_before: &HashSet<(i32, String)>) -> bool {
+    story.year.is_some_and(|year| {
+        story
+            .sources
+            .iter()
+            .filter_map(|source| url::normalize(&source.url))
+            .any(|address| told_before.contains(&(year, address)))
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use jiff::civil::date;
@@ -210,6 +264,7 @@ mod tests {
             deck: Some("Two hundred singers joined in".to_owned()),
             paragraphs: vec!["The church was full on Sunday evening.".to_owned()],
             rating: 3,
+            year: None,
             sources: vec![source(&format!(
                 "https://example.ch/{}",
                 headline.to_lowercase().replace(' ', "-")
@@ -570,6 +625,7 @@ mod tests {
         let research = found_all(vec![repeated, story("Fresh story")]);
         let history = History {
             regional_sources: vec!["https://example.ch/choir?utm_medium=email".to_owned()],
+            ..History::default()
         };
 
         assert_eq!(
@@ -580,6 +636,164 @@ mod tests {
             )),
             [(Section::Birmensdorf, "Fresh story".to_owned())]
         );
+    }
+
+    fn past(headline: &str, year: i32, url: &str) -> Candidate {
+        Candidate {
+            year: Some(year),
+            sources: vec![source(url)],
+            ..story(headline)
+        }
+    }
+
+    fn past_headlines(outcome: Outcome) -> Vec<(i32, String)> {
+        published(outcome)
+            .into_iter()
+            .filter(|placed| placed.section == Section::OnThisDay)
+            .map(|placed| (placed.position, placed.story.headline))
+            .collect()
+    }
+
+    /// Today's research for one region, so the edition is published.
+    fn some_news() -> (Section, Research) {
+        (
+            Section::Zurich,
+            found_all(vec![story("Lake swimmers greet the winter sun")]),
+        )
+    }
+
+    #[test]
+    fn keeps_a_story_from_the_past_only_with_an_earlier_year() {
+        let kept = |year: Option<i32>| {
+            let candidate = Candidate {
+                year,
+                ..past("Apollo 8 orbits the Moon", 0, "https://example.org/apollo")
+            };
+            !past_headlines(select_today(vec![
+                some_news(),
+                (Section::OnThisDay, found_all(vec![candidate])),
+            ]))
+            .is_empty()
+        };
+        let cases = [
+            (Some(1968), true),
+            (Some(2025), true),
+            (Some(2026), false),
+            (Some(2027), false),
+            (None, false),
+        ];
+
+        let outcomes: Vec<(Option<i32>, bool)> =
+            cases.iter().map(|&(year, _)| (year, kept(year))).collect();
+        assert_eq!(outcomes, cases);
+    }
+
+    #[test]
+    fn a_story_from_the_past_follows_the_source_and_length_rules_but_has_no_recency_window() {
+        let mut old_source = past(
+            "Apollo 8 orbits the Moon",
+            1968,
+            "https://example.org/apollo",
+        );
+        old_source.sources[0].published_on = Some(date(2004, 5, 1));
+        let mut overlong = past("Overlong", 1913, "https://example.org/overlong");
+        overlong.paragraphs = vec![words(181)];
+        let mut no_sources = past("No sources", 1898, "https://example.org/none");
+        no_sources.sources.clear();
+        let invented = past("Invented", 1950, "https://example.org/invented");
+        let mut research = found_all(vec![old_source, overlong, no_sources]);
+        research.stories.push(invented);
+
+        assert_eq!(
+            past_headlines(select_today(vec![
+                some_news(),
+                (Section::OnThisDay, research)
+            ])),
+            [(0, "Apollo 8 orbits the Moon".to_owned())]
+        );
+    }
+
+    #[test]
+    fn keeps_at_most_three_stories_from_the_past() {
+        let research = found_all(
+            (1..=4)
+                .map(|n| {
+                    past(
+                        &format!("Event {n}"),
+                        1900 + n,
+                        &format!("https://example.org/{n}"),
+                    )
+                })
+                .collect(),
+        );
+
+        assert_eq!(
+            past_headlines(select_today(vec![
+                some_news(),
+                (Section::OnThisDay, research)
+            ])),
+            [
+                (0, "Event 1".to_owned()),
+                (1, "Event 2".to_owned()),
+                (2, "Event 3".to_owned())
+            ]
+        );
+    }
+
+    #[test]
+    fn drops_a_story_from_the_past_told_before_with_the_same_year_and_a_shared_source() {
+        let research = found_all(vec![
+            past(
+                "Apollo 8 orbits the Moon",
+                1968,
+                "https://en.wikipedia.org/wiki/Apollo_8",
+            ),
+            past(
+                "First crossword puzzle",
+                1913,
+                "https://en.wikipedia.org/wiki/December_21",
+            ),
+            past(
+                "Radium is discovered",
+                1898,
+                "https://en.wikipedia.org/wiki/December_21/",
+            ),
+        ]);
+        let history = History {
+            past_stories: vec![
+                (1968, "https://en.wikipedia.org/wiki/Apollo_8".to_owned()),
+                (1913, "https://en.wikipedia.org/wiki/December_21".to_owned()),
+            ],
+            ..History::default()
+        };
+
+        assert_eq!(
+            past_headlines(select(
+                EDITION,
+                vec![some_news(), (Section::OnThisDay, research)],
+                &history
+            )),
+            [(0, "Radium is discovered".to_owned())]
+        );
+    }
+
+    #[test]
+    fn stories_from_the_past_never_lead_nor_decide_publishing() {
+        let mut moon = past(
+            "Apollo 8 orbits the Moon",
+            1968,
+            "https://example.org/apollo",
+        );
+        moon.rating = 5;
+        let research = || (Section::OnThisDay, found_all(vec![moon.clone()]));
+
+        assert_eq!(select_today(vec![research()]), Outcome::Fail);
+        let leads: Vec<Section> = published(select_today(vec![research(), some_news()]))
+            .into_iter()
+            .filter(|placed| placed.is_lead)
+            .map(|placed| placed.section)
+            .collect();
+        assert_eq!(leads, [Section::Zurich]);
     }
 
     #[test]

@@ -1,5 +1,5 @@
-//! Making an edition: researching each region with the model's web search and
-//! keeping only the stories the paper's rules allow.
+//! Making an edition: researching each region and the day's past with the
+//! model's web search, and keeping only the stories the paper's rules allow.
 
 mod citations;
 mod openai;
@@ -50,24 +50,25 @@ async fn generate(
     Ok(StatusCode::ACCEPTED)
 }
 
-/// Researches every region at once, applies the paper's rules and stores the
-/// result. The edition is already marked as being made.
+/// Researches every region and the day's past at once, applies the paper's
+/// rules and stores the result. The edition is already marked as being made.
 async fn make(edition_id: i64, date: Date, pool: DbPool, openai: OpenAi) {
-    let requests = REGIONS.map(|region| {
+    let prompts = REGIONS
+        .map(|region| prompts::region(region, date))
+        .into_iter()
+        .chain([prompts::on_this_day(date)]);
+    let requests = prompts.map(|prompt| {
         let openai = &openai;
-        async move {
-            let prompt = prompts::region(region, date);
-            (region, openai.research(&prompt).await)
-        }
+        async move { (prompt.section, openai.research(&prompt).await) }
     });
     let research = join_all(requests)
         .await
         .into_iter()
-        .filter_map(|(region, result)| {
+        .filter_map(|(section, result)| {
             result
-                .inspect_err(|error| tracing::warn!(%error, ?region, %date, "research failed"))
+                .inspect_err(|error| tracing::warn!(%error, ?section, %date, "research failed"))
                 .ok()
-                .map(|research| (region, research))
+                .map(|research| (section, research))
         })
         .collect();
 
@@ -88,9 +89,12 @@ async fn finish(
     date: Date,
     research: Vec<(Section, Research)>,
 ) -> Result<(), AppError> {
+    let mut conn = pool.get().await?;
     let history = History {
-        regional_sources: store::regional_sources_before(&mut *pool.get().await?, date).await?,
+        regional_sources: store::regional_sources_before(&mut conn, date).await?,
+        past_stories: store::past_stories_before(&mut conn, date).await?,
     };
+    drop(conn);
     let outcome = selection::select(date, research, &history);
     save(pool, edition_id, &outcome).await
 }

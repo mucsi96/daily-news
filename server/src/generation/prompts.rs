@@ -81,6 +81,23 @@ pub fn region(region: Section, date: Date) -> Prompt {
     }
 }
 
+/// The request for the "On this day" stories of the edition for `date`.
+pub fn on_this_day(date: Date) -> Prompt {
+    let day = date.strftime("%-d %B");
+    let year = date.year();
+    Prompt {
+        section: Section::OnThisDay,
+        instructions: INSTRUCTIONS,
+        input: format!(
+            "Today is {date}. Find at most three interesting, inspiring or funny events \
+             that happened on {day} in an earlier year, before {year}, \
+             and write them for today's \"On this day\" column. \
+             Give each story the year its event happened. Its sources may be of any age."
+        ),
+        location: None,
+    }
+}
+
 fn country(code: &'static str) -> Location {
     Location {
         country: code,
@@ -89,10 +106,11 @@ fn country(code: &'static str) -> Location {
     }
 }
 
-/// The structured output every request asks for. Strict mode needs every
-/// property listed as required, so an optional one is nullable instead.
-pub fn stories_schema() -> Value {
-    json!({
+/// The structured output a request for `section` asks for: stories from the
+/// past also have the year they happened. Strict mode needs every property
+/// listed as required, so an optional one is nullable instead.
+pub fn stories_schema(section: Section) -> Value {
+    let mut schema = json!({
         "type": "object",
         "additionalProperties": false,
         "required": ["stories"],
@@ -137,5 +155,17 @@ pub fn stories_schema() -> Value {
                 }
             }
         }
-    })
+    });
+    if section == Section::OnThisDay {
+        let story = &mut schema["properties"]["stories"]["items"];
+        story["required"]
+            .as_array_mut()
+            .expect("required is a list")
+            .push(json!("year"));
+        story["properties"]["year"] = json!({
+            "type": "integer",
+            "description": "The year the event happened."
+        });
+    }
+    schema
 }
