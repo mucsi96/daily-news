@@ -27,7 +27,8 @@ links and notices about other editions.
 ### Requirement: Print is black on white in newspaper columns
 The printed page SHALL be A4 portrait, black text and rules on a white background with no background
 fills or colors, with the stories set in columns separated by rules. Source links SHALL print as
-their publication names, not as addresses.
+their publication names, not as addresses, and citations within paragraphs SHALL NOT print, as the
+"Sources" line names the same pages.
 
 #### Scenario: Printed colors
 - **WHEN** an edition is rendered for print
@@ -36,6 +37,10 @@ their publication names, not as addresses.
 #### Scenario: Sources print as names
 - **WHEN** an edition with a source "Limmattaler Zeitung" is printed to PDF
 - **THEN** the PDF text contains "Limmattaler Zeitung" and not the source's address
+
+#### Scenario: Inline citations are not printed
+- **WHEN** an edition whose paragraph cites "(birmensdorfer.ch)" is printed to PDF
+- **THEN** the PDF text contains the paragraph without "birmensdorfer.ch"
 
 ### Requirement: A full edition fits on two sheets
 An edition with a lead story, two stories in each of the seven regions and three "On this day"

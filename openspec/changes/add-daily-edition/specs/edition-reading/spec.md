@@ -53,13 +53,20 @@ not shown. Within a section, stories keep the order they were stored in.
 
 ### Requirement: Each story shows its text and its sources
 Each story SHALL show its headline, its deck when it has one, its body paragraphs and a "Sources"
-line that links each source by its publication name, opening the source's address. An "On this day"
-story SHALL also show the year it happened.
+line that links each source by its publication name, opening the source's address. A citation in a
+paragraph, such as `([birmensdorfer.ch](https://birmensdorfer.ch/getroffen/))`, SHALL show as its
+names in parentheses, each linking its address; only `http` and `https` addresses SHALL become
+links. An "On this day" story SHALL also show the year it happened.
 
 #### Scenario: Story with two sources
 - **GIVEN** a story "Village choir fills the church" with sources "Limmattaler Zeitung" and "Gemeinde Birmensdorf"
 - **WHEN** the owner opens its edition
 - **THEN** the story's article shows the headline, its paragraphs, and links named "Limmattaler Zeitung" and "Gemeinde Birmensdorf" to their addresses
+
+#### Scenario: Inline citation is a link
+- **GIVEN** a story paragraph "She competed. ([birmensdorfer.ch](https://birmensdorfer.ch/getroffen/))"
+- **WHEN** the owner opens its edition
+- **THEN** the paragraph reads "She competed. (birmensdorfer.ch)" and "birmensdorfer.ch" links to `https://birmensdorfer.ch/getroffen/`
 
 #### Scenario: On this day story shows its year
 - **GIVEN** an "On this day" story about 1968

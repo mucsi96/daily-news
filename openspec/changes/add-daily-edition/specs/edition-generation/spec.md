@@ -101,6 +101,23 @@ dropped.
 - **WHEN** the edition is made
 - **THEN** that story is not published
 
+### Requirement: Paragraphs cite only the story's own sources
+A citation the model writes in parentheses after a sentence, such as
+`([birmensdorfer.ch](https://birmensdorfer.ch/getroffen/))`, SHALL be kept in the paragraph only
+for the links to one of the story's own sources, with that source's address; a citation with no such
+link SHALL be removed. Any other link SHALL be reduced to its text, and the headline and deck SHALL be
+plain text. Citations SHALL NOT count toward the story's length.
+
+#### Scenario: Inline citation links its source
+- **GIVEN** the model writes a Birmensdorf paragraph ending in "championship. ([birmensdorfer.ch](https://birmensdorfer.ch/getroffen/?utm_source=openai))" and the story's source is `https://birmensdorfer.ch/getroffen/`
+- **WHEN** the edition is published
+- **THEN** the paragraph ends in "championship. (birmensdorfer.ch)", where "birmensdorfer.ch" links to `https://birmensdorfer.ch/getroffen/`
+
+#### Scenario: Citation of another page is removed
+- **GIVEN** the model cites a page in a paragraph that is not one of the story's sources
+- **WHEN** the edition is published
+- **THEN** the paragraph shows neither the citation nor its address
+
 ### Requirement: One story is the lead
 The edition's lead story SHALL be the kept regional story the model rated most uplifting; a tie goes
 to the region that comes first in section order.

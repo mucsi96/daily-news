@@ -1,6 +1,7 @@
 //! Making an edition: researching each region with the model's web search and
 //! keeping only the stories the paper's rules allow.
 
+mod citations;
 mod openai;
 mod prompts;
 mod selection;
