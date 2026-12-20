@@ -165,7 +165,7 @@ fn request<'a>(model: &'a str, prompt: &'a Prompt) -> CreateResponse<'a> {
                 r#type: "json_schema",
                 name: "stories",
                 strict: true,
-                schema: stories_schema(),
+                schema: stories_schema(prompt.section),
             },
         },
     }
@@ -251,6 +251,9 @@ struct AnswerStory {
     deck: Option<String>,
     paragraphs: Vec<String>,
     rating: i64,
+    /// Only the "On this day" schema asks for it.
+    #[serde(default)]
+    year: Option<i32>,
     sources: Vec<AnswerSource>,
 }
 
@@ -342,6 +345,7 @@ fn candidate(story: AnswerStory) -> Candidate {
             .collect(),
         // Out of range is the same as no rating: the rules drop the story.
         rating: i16::try_from(story.rating).unwrap_or(0),
+        year: story.year,
         sources,
     }
 }

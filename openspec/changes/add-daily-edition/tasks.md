@@ -44,7 +44,7 @@ the real OpenAI API.
 
 ## 6. On this day
 
-- [ ] 6.1 Add the "On this day" request (its own `metadata.section`, the edition's month and day, years before the edition's year) and its rules in `selection::select` (same source and length rules, no recency window, year earlier than the edition's, repeat when an earlier "On this day" story has the same year and shares a source, at most three, failure or no story never decides publishing); test-first with unit tests for the rules and `ui` tests for "Stories shown with their year", "Future year is dropped", "Same event as last year is dropped", "Different events may share a source" and "On this day fails", and an `api` test for "Request names the calendar day"
+- [x] 6.1 Add the "On this day" request (its own `metadata.section`, the edition's month and day, years before the edition's year) and its rules in `selection::select` (same source and length rules, no recency window, year earlier than the edition's, repeat when an earlier "On this day" story has the same year and shares a source, at most three, failure or no story never decides publishing); test-first with unit tests for the rules and `ui` tests for "Stories shown with their year", "Future year is dropped", "Same event as last year is dropped", "Different events may share a source" and "On this day fails", and an `api` test for "Request names the calendar day"
 
 ## 7. Every morning
 

@@ -1,5 +1,8 @@
 use diesel::dsl::{max, now};
-use diesel::{ExpressionMethods, Insertable, OptionalExtension, QueryDsl, QueryResult};
+use diesel::{
+    ExpressionMethods, Insertable, NullableExpressionMethods, OptionalExtension, QueryDsl,
+    QueryResult,
+};
 use diesel_async::{AsyncConnection, AsyncPgConnection, RunQueryDsl};
 use jiff::civil::Date;
 use jiff::{Timestamp, ToSpan};
@@ -60,6 +63,7 @@ struct NewStory<'a> {
     position: i32,
     is_lead: bool,
     rating: i16,
+    year: Option<i32>,
     headline: &'a str,
     deck: Option<&'a str>,
     paragraphs: Vec<Option<&'a str>>,
@@ -93,6 +97,7 @@ pub async fn publish(
                     position: placed.position,
                     is_lead: placed.is_lead,
                     rating: story.rating,
+                    year: story.year,
                     headline: &story.headline,
                     deck: story.deck.as_deref(),
                     paragraphs: story.paragraphs.iter().map(|p| Some(p.as_str())).collect(),
@@ -150,6 +155,22 @@ pub async fn regional_sources_before(
         .filter(editions::date.lt(date))
         .filter(stories::section.ne(Section::OnThisDay.key()))
         .select(story_sources::url)
+        .load(conn)
+        .await
+}
+
+/// The year and each source address of the "On this day" stories published
+/// before `date`, which the edition for `date` must not tell again.
+pub async fn past_stories_before(
+    conn: &mut AsyncPgConnection,
+    date: Date,
+) -> QueryResult<Vec<(i32, String)>> {
+    story_sources::table
+        .inner_join(stories::table.inner_join(editions::table))
+        .filter(editions::status.eq(Status::Published.key()))
+        .filter(editions::date.lt(date))
+        .filter(stories::section.eq(Section::OnThisDay.key()))
+        .select((stories::year.assume_not_null(), story_sources::url))
         .load(conn)
         .await
 }

@@ -81,7 +81,7 @@ describe("Research requests", () => {
     await generate(today);
     await finished(today);
 
-    const requests = await recordedRequests();
+    const requests = (await recordedRequests()).filter((request) => request.metadata.section !== "on_this_day");
     expect(requests.map((request) => request.metadata.section).sort()).toEqual(
       regions.map((region) => sectionKeys[region]).sort(),
     );
@@ -110,9 +110,30 @@ describe("Research requests", () => {
     await finished(today);
 
     const requests = await recordedRequests();
-    expect(requests).toHaveLength(regions.length);
+    expect(requests).toHaveLength(regions.length + 1);
     for (const request of requests) {
       expect(request.instructions).toMatch(/\bin (plain )?(British )?English\b/);
     }
+  });
+
+  test("Request names the calendar day", async () => {
+    const today = zurichDay();
+    const [year, month, day] = today.split("-").map(Number);
+    const calendarDay = new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "long",
+      timeZone: "UTC",
+    });
+
+    await generate(today);
+    await finished(today);
+
+    const requests = (await recordedRequests()).filter((request) => request.metadata.section === "on_this_day");
+    expect(requests).toHaveLength(1);
+    const [request] = requests;
+    expect(request.tools).toEqual([expect.objectContaining({ type: "web_search" })]);
+    expect(request.text.format).toEqual(expect.objectContaining({ type: "json_schema", strict: true }));
+    expect(request.input).toContain(calendarDay);
+    expect(request.input).toContain(`before ${year}`);
   });
 });
