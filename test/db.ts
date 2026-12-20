@@ -3,11 +3,12 @@
 import pg from "pg";
 import { resetIdentity } from "./auth.ts";
 import { resetOpenAi } from "./openai.ts";
+import { pod } from "./pod.ts";
 import { type Section, sectionKeys } from "./sections.ts";
 
 const pool = new pg.Pool({
   host: "localhost",
-  port: 8152,
+  port: pod.dbPort,
   database: "test",
   user: "postgres",
   password: "postgres",

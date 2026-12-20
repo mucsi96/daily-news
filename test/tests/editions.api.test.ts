@@ -2,8 +2,9 @@ import { generateKeyPairSync, sign } from "node:crypto";
 import { beforeAll, describe, expect, test } from "vitest";
 import { getAccessToken, getAccessTokenWithoutRoles } from "../auth.ts";
 import { createEdition, type StoryFixture } from "../db.ts";
+import { pod } from "../pod.ts";
 
-const api = "http://localhost:8150/api";
+const api = `${pod.baseUrl}/api`;
 let token: string;
 
 beforeAll(async () => {

@@ -180,7 +180,9 @@ jobs:
       - name: Collect pod logs
         if: always()
         run: |
-          for container in $(podman pod inspect daily-news-test --format '{{range .Containers}}{{.Name}} {{end}}' 2>/dev/null); do
+          [ -f test/.pod.env ] || exit 0
+          . test/.pod.env
+          for container in $(podman pod inspect "$POD_NAME" --format '{{range .Containers}}{{.Name}} {{end}}' 2>/dev/null); do
             echo "$container" | grep -q "infra" && continue
             echo "=== $container ==="
             podman logs "$container" 2>&1 || true
