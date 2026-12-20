@@ -46,7 +46,7 @@ export function TodayNotice({ children }: { children: string }) {
   return (
     <p
       role="status"
-      className="mt-4 border border-rule px-4 py-2 text-center font-headline text-lg font-bold"
+      className="mt-4 border border-rule px-4 py-2 text-center font-headline text-lg font-bold print:hidden"
     >
       {children}
     </p>

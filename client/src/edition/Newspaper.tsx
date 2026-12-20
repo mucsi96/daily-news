@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from "react"
+import { Button } from "@/components/ui/button"
 import type { Edition } from "./api"
 import { generatedAt, longDate } from "./dates"
 import { Story } from "./Story"
@@ -19,10 +20,20 @@ export function Newspaper({
         <span>No. {edition.number}</span>
         <span>Good news only</span>
       </p>
-      <EditionLinks
-        previousDate={edition.previousDate}
-        nextDate={edition.nextDate}
-      />
+      <div className="flex items-center gap-4 border-b border-rule py-1 print:hidden">
+        <EditionLinks
+          previousDate={edition.previousDate}
+          nextDate={edition.nextDate}
+        />
+        <Button
+          variant="outline"
+          size="sm"
+          className="border-rule label shadow-none"
+          onClick={() => window.print()}
+        >
+          Print
+        </Button>
+      </div>
       {notice}
       <main className="mt-6">
         {edition.lead && (
@@ -92,7 +103,7 @@ function Section({
   )
 }
 
-/** DESIGN.md "Edition picker": the neighbouring editions, next to the folio line. */
+/** DESIGN.md "Edition picker": the neighbouring editions, under the folio line. */
 function EditionLinks({
   previousDate,
   nextDate,
@@ -100,13 +111,11 @@ function EditionLinks({
   previousDate: string | null
   nextDate: string | null
 }) {
-  if (!previousDate && !nextDate) return null
+  // No neighbours, no landmark: only keep the Print button on the right.
+  if (!previousDate && !nextDate) return <span className="flex-1" />
   const link = "underline underline-offset-2 hover:decoration-2"
   return (
-    <nav
-      aria-label="Editions"
-      className="flex justify-between border-b border-rule py-1 text-sm"
-    >
+    <nav aria-label="Editions" className="flex flex-1 justify-between text-sm">
       {previousDate ? (
         <a href={`/editions/${previousDate}`} className={link}>
           <span aria-hidden="true">← </span>Previous edition

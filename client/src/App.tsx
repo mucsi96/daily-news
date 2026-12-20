@@ -9,7 +9,7 @@ export function App() {
   const date = editionPath.exec(pathname)?.[1]
 
   return (
-    <div className="mx-auto max-w-[1280px] px-4 py-6 md:px-8">
+    <div className="mx-auto max-w-[1280px] px-4 py-6 md:px-8 print:max-w-none print:p-0">
       <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
         <p className="text-sm text-muted-foreground italic">
           Stories worth waking up for
