@@ -35,9 +35,9 @@ export function Newspaper({
         </Button>
       </div>
       {notice}
-      <main className="mt-6">
+      <main className="mt-6 print:mt-3">
         {edition.lead && (
-          <div className="mb-8 newspaper-columns border-b border-rule pb-2 lg:columns-2">
+          <div className="mb-8 newspaper-columns border-b border-rule pb-2 lg:columns-2 print:mb-3">
             <Story story={edition.lead} lead />
           </div>
         )}
@@ -91,10 +91,13 @@ function Section({
 }) {
   const labelId = useId()
   return (
-    <section aria-labelledby={labelId} className={`mb-8 ${className ?? ""}`}>
+    <section
+      aria-labelledby={labelId}
+      className={`mb-8 print:mb-3 ${className ?? ""}`}
+    >
       <h2
         id={labelId}
-        className="mb-3 border-b border-rule pb-1 label text-section-label"
+        className="mb-3 break-after-avoid border-b border-rule pb-1 label text-section-label print:mb-2"
       >
         {name}
       </h2>

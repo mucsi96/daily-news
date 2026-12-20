@@ -193,8 +193,11 @@ schema; `scripts/postgres_shell.sh`; the Observatory inventory.
   config, so a cheaper model is a deploy change.
 - [The schedule runs in the server] → Only one replica is deployed. Two replicas would be safe
   anyway because `UNIQUE(date)` lets only one run start.
+- [A full edition does not fit on one sheet] → At the generation's maximum lengths, two pages need
+  type below 7.5pt, too small to read on paper. The goal is two sheets (four pages) at 8pt; most
+  editions are shorter.
 - [Print layout differs between browsers] → The print tests run in Chromium, and the owner prints
-  from Chrome. The page count test keeps the two-page goal honest.
+  from Chrome. The page count test keeps the four-page goal honest.
 
 ## Migration Plan
 
