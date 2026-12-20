@@ -2,7 +2,16 @@ import type { Page } from "@playwright/test";
 import { zurichDay } from "../dates.ts";
 import { createEdition } from "../db.ts";
 import { expect, test } from "../fixtures.ts";
-import { failAll, holdAnswers, modelSource, modelStory, releaseAnswers, scriptSection } from "../openai.ts";
+import {
+  failAll,
+  failSection,
+  holdAnswers,
+  modelSource,
+  modelStory,
+  recordedRequests,
+  releaseAnswers,
+  scriptSection,
+} from "../openai.ts";
 
 const story = (page: Page, headline: string) => page.getByRole("article", { name: headline });
 const printTodaysEdition = (page: Page) => page.getByRole("button", { name: "Print today's edition" });
@@ -180,6 +189,28 @@ test("Highest rated story leads", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Ukraine" }).getByRole("article")).toHaveAccessibleName(
     "Kyiv students build a solar bus stop",
   );
+});
+
+test("One region fails", async ({ page }) => {
+  await scriptSection("Zurich", { stories: [modelStory("Lake swimmers greet the winter sun")] });
+  await failSection("Ukraine");
+
+  await page.goto("/");
+  await printTodaysEdition(page).click();
+
+  await expect(story(page, "Lake swimmers greet the winter sun")).toBeVisible(untilPrinted);
+  await expect(page.getByRole("region", { name: "Ukraine" })).toHaveCount(0);
+  const ukraine = (await recordedRequests()).filter((request) => request.metadata.section === "ukraine");
+  expect(ukraine).toHaveLength(2);
+});
+
+test("Region answers on its retry", async ({ page }) => {
+  await scriptSection("Ukraine", { stories: [modelStory("Kyiv students build a solar bus stop")], failFirst: 1 });
+
+  await page.goto("/");
+  await printTodaysEdition(page).click();
+
+  await expect(story(page, "Kyiv students build a solar bus stop")).toBeVisible(untilPrinted);
 });
 
 test("Nothing usable", async ({ page }) => {

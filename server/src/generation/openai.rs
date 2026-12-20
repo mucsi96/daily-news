@@ -16,6 +16,9 @@ use crate::config::OpenAiConfig;
 /// Web search makes a request slow, so it gets far longer than a normal call.
 const TIMEOUT: Duration = Duration::from_secs(120);
 
+/// A rate limit or a hiccup often clears within moments.
+const RETRY_PAUSE: Duration = Duration::from_secs(2);
+
 /// One shared HTTP client for every request to OpenAI.
 #[derive(Clone)]
 pub struct OpenAi(Arc<Inner>);
@@ -39,6 +42,18 @@ pub enum OpenAiError {
     NoText,
 }
 
+impl OpenAiError {
+    /// Any other client error, such as a bad key or request, fails the same way again.
+    fn may_pass(&self) -> bool {
+        match self {
+            Self::Status(status) => {
+                status.is_server_error() || *status == StatusCode::TOO_MANY_REQUESTS
+            }
+            Self::Transport(_) | Self::Answer(_) | Self::NoText => true,
+        }
+    }
+}
+
 impl OpenAi {
     pub fn new(config: &OpenAiConfig) -> reqwest::Result<Self> {
         Ok(Self(Arc::new(Inner {
@@ -49,8 +64,20 @@ impl OpenAi {
         })))
     }
 
-    /// Runs one research request: the model searches the web and writes stories.
+    /// Runs one research request: the model searches the web and writes
+    /// stories. A failure that may pass is tried once more.
     pub async fn research(&self, prompt: &Prompt) -> Result<Research, OpenAiError> {
+        match self.research_once(prompt).await {
+            Err(error) if error.may_pass() => {
+                tracing::warn!(%error, section = prompt.section.key(), "research failed, trying again");
+                tokio::time::sleep(RETRY_PAUSE).await;
+                self.research_once(prompt).await
+            }
+            result => result,
+        }
+    }
+
+    async fn research_once(&self, prompt: &Prompt) -> Result<Research, OpenAiError> {
         let response = self
             .0
             .http

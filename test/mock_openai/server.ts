@@ -2,7 +2,8 @@
 // the web search tool and structured output. Each request is answered from the
 // script for its `metadata.section`, in the shape the real API answers with.
 // The answers are synthetic. Control endpoints, for the tests only:
-//   PUT  /scripts/<section>  { stories, searchResults, citations } or { fail: true }
+//   PUT  /scripts/<section>  { stories, searchResults, citations, failFirst } or { fail: true }
+//                            (failFirst: how many requests fail before it answers)
 //   PUT  /scripts/*          the same, for every section without its own script
 //   POST /hold, /release     keep answers waiting, then send them
 //   GET  /requests           the request bodies received since the last reset
@@ -10,7 +11,8 @@
 import { randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 
-type Script = { fail: true } | { stories: unknown[]; searchResults: string[]; citations: string[] };
+type Answer = { stories: unknown[]; searchResults: string[]; citations: string[]; failFirst?: number };
+type Script = { fail: true } | Answer;
 
 const port = Number(process.env.PORT ?? 8154);
 const noStories: Script = { stories: [], searchResults: [], citations: [] };
@@ -42,7 +44,7 @@ function hold(): void {
 const id = (prefix: string) => `${prefix}_${randomUUID().replaceAll("-", "")}`;
 
 /** A completed response: one web search call, then the structured answer. */
-function answer(model: string, script: Exclude<Script, { fail: true }>) {
+function answer(model: string, script: Answer) {
   const text = JSON.stringify({ stories: script.stories });
   return {
     id: id("resp"),
@@ -120,6 +122,10 @@ async function respond(request: IncomingMessage, response: ServerResponse): Prom
     const script = scripts.get(section) ?? scripts.get("*") ?? noStories;
     await held;
     if ("fail" in script) return send(response, 500, serverError);
+    if (script.failFirst) {
+      script.failFirst -= 1;
+      return send(response, 500, serverError);
+    }
     return send(response, 200, answer(body.model ?? "", script));
   }
   if (request.method === "PUT" && pathname.startsWith("/scripts/")) {

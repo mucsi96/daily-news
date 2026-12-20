@@ -31,6 +31,8 @@ export type SectionScript = {
   searchResults?: string[];
   /** Addresses the answer's text cites as `url_citation` annotations. Defaults to none. */
   citations?: string[];
+  /** How many requests for the section fail with a server error before it answers. Defaults to none. */
+  failFirst?: number;
 };
 
 /** A request the server sent to `POST /v1/responses`, as its JSON body. */
@@ -76,6 +78,7 @@ export async function scriptSection(section: Section, script: SectionScript): Pr
     stories: script.stories,
     searchResults,
     citations: script.citations ?? [],
+    failFirst: script.failFirst ?? 0,
   });
 }
 
