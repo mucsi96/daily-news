@@ -119,12 +119,12 @@ test("Overlong story is dropped", async ({ page }) => {
   await expect(story(page, "Glacier choir sings for four hundred words")).toHaveCount(0);
 });
 
-test("Inline citation is removed", async ({ page }) => {
+test("Inline citation links its source", async ({ page }) => {
   const source = "https://birmensdorfer.ch/getroffen/";
   await scriptSection("Birmensdorf", {
     stories: [
       modelStory("Gymnast leads the village club", {
-        paragraphs: [`She was the first from the club to compete at a Swiss championship. ([birmensdorfer.ch](${source}))`],
+        paragraphs: [`She competed at a Swiss championship. ([birmensdorfer.ch](${source}?utm_source=openai))`],
         sources: [modelSource(source, { publication: "Birmensdorfer" })],
       }),
     ],
@@ -135,10 +135,32 @@ test("Inline citation is removed", async ({ page }) => {
 
   const article = story(page, "Gymnast leads the village club");
   await expect(article.getByRole("paragraph").filter({ hasText: "championship" })).toHaveText(
-    "She was the first from the club to compete at a Swiss championship.",
+    "She competed at a Swiss championship. (birmensdorfer.ch)",
     untilPrinted,
   );
-  await expect(article.getByRole("link", { name: "Birmensdorfer" })).toHaveAttribute("href", source);
+  await expect(article.getByRole("link", { name: "birmensdorfer.ch" })).toHaveAttribute("href", source);
+});
+
+test("Citation of another page is removed", async ({ page }) => {
+  const other = "https://ministry.example.com/crocodiles";
+  await scriptSection("World", {
+    stories: [
+      modelStory("Crocodiles return to the river", {
+        paragraphs: [`They swam off at once. ([ministry.example.com](${other}))`],
+      }),
+    ],
+    citations: [other],
+  });
+
+  await page.goto("/");
+  await printTodaysEdition(page).click();
+
+  const article = story(page, "Crocodiles return to the river");
+  await expect(article.getByRole("paragraph").filter({ hasText: "swam" })).toHaveText(
+    "They swam off at once.",
+    untilPrinted,
+  );
+  await expect(article.getByRole("link", { name: "ministry.example.com" })).toHaveCount(0);
 });
 
 test("Old news is dropped", async ({ page }) => {

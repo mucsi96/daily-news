@@ -9,7 +9,7 @@ use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::plain::plain;
+use super::citations::{cite, plain};
 use super::prompts::{Location, Prompt, stories_schema};
 use super::selection::{Candidate, Research, Source};
 use crate::config::OpenAiConfig;
@@ -315,31 +315,33 @@ impl Annotation {
     }
 }
 
-/// The story as the paper prints it: plain text, so the rules count only its prose.
+/// The story as the paper prints it: a plain headline and deck, and paragraphs
+/// citing only the story's own sources.
 fn candidate(story: AnswerStory) -> Candidate {
-    let text = |text: &str| plain(text).trim().to_owned();
+    let sources: Vec<Source> = story
+        .sources
+        .into_iter()
+        .map(|source| Source {
+            publication: source.publication.trim().to_owned(),
+            title: source.title.trim().to_owned(),
+            url: source.url.trim().to_owned(),
+            published_on: source.published_on.trim().parse().ok(),
+        })
+        .collect();
+    let addresses: Vec<String> = sources.iter().map(|source| source.url.clone()).collect();
     Candidate {
-        headline: text(&story.headline),
+        headline: plain(&story.headline).trim().to_owned(),
         deck: story
             .deck
-            .map(|deck| text(&deck))
+            .map(|deck| plain(&deck).trim().to_owned())
             .filter(|deck| !deck.is_empty()),
         paragraphs: story
             .paragraphs
             .iter()
-            .map(|paragraph| text(paragraph))
+            .map(|paragraph| cite(paragraph, &addresses).trim().to_owned())
             .collect(),
         // Out of range is the same as no rating: the rules drop the story.
         rating: i16::try_from(story.rating).unwrap_or(0),
-        sources: story
-            .sources
-            .into_iter()
-            .map(|source| Source {
-                publication: source.publication.trim().to_owned(),
-                title: source.title.trim().to_owned(),
-                url: source.url.trim().to_owned(),
-                published_on: source.published_on.trim().parse().ok(),
-            })
-            .collect(),
+        sources,
     }
 }

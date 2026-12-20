@@ -168,3 +168,19 @@ test("Sources print as names", async ({ page }) => {
   expect(text).toContain("Limmattaler Zeitung");
   expect(text).not.toContain("limmattalerzeitung.ch");
 });
+
+test("Inline citations are not printed", async ({ page }) => {
+  const cited = "The church was full on Sunday evening.";
+  await createEdition({
+    date: "2026-12-20",
+    stories: [{ ...choir, paragraphs: [`${cited} ([birmensdorfer.ch](https://birmensdorfer.ch/choir/))`] }],
+  });
+
+  await page.goto("/editions/2026-12-20");
+  await expect(story(page, choir.headline).getByRole("link", { name: "birmensdorfer.ch" })).toBeVisible();
+  const pdf = await page.pdf({ preferCSSPageSize: true });
+
+  const { text } = await new PDFParse({ data: pdf }).getText();
+  expect(text.replace(/\s+/g, " ")).toContain(cited);
+  expect(text).not.toContain("birmensdorfer.ch");
+});

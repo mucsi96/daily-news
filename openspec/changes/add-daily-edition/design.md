@@ -114,6 +114,11 @@ through the mock.
   `url_citation` annotations of its output text. URLs are compared after normalizing (lowercase
   host, no fragment, no `utm_*` parameters, no trailing slash). A story with any source outside that
   set is dropped. This is the guard against invented facts and sources.
+- **Inline citations.** Web search makes the model cite pages inside its text as
+  `([site](url))`, even in structured output. Paragraphs keep them as Markdown, but only the links
+  to the story's own sources (so only checked addresses), with the source's address; other links
+  become their text. The client renders a citation as linked names in parentheses and hides it in
+  print, where the "Sources" line already names the pages. Word counts skip citations.
 - Prompts live in `prompts.rs` as functions of (region or day, date, window). They say: only use
   facts from the search results; positive, motivating or funny news only; skip politics and
   disasters unless the story is about help or recovery; write plain British English for a morning

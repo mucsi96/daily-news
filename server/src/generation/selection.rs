@@ -7,6 +7,7 @@ use std::collections::HashSet;
 use jiff::ToSpan;
 use jiff::civil::Date;
 
+use super::citations::plain;
 use super::url;
 use crate::editions::Section;
 
@@ -127,7 +128,7 @@ fn has_newspaper_lengths(story: &Candidate) -> bool {
     let words: usize = story
         .paragraphs
         .iter()
-        .map(|paragraph| paragraph.split_whitespace().count())
+        .map(|paragraph| plain(paragraph).split_whitespace().count())
         .sum();
     (1..=5).contains(&story.rating)
         && !story.headline.trim().is_empty()
@@ -341,6 +342,16 @@ mod tests {
             (
                 "a 180-word body",
                 with(|s| s.paragraphs = vec![words(90), words(90)]),
+                true,
+            ),
+            (
+                "a 180-word body with a citation",
+                with(|s| {
+                    s.paragraphs = vec![
+                        words(90),
+                        format!("{} ([site.ch](https://site.ch/a/long/address))", words(90)),
+                    ]
+                }),
                 true,
             ),
             (

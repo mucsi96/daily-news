@@ -135,6 +135,30 @@ test("Story with two sources", async ({ page }) => {
   );
 });
 
+test("Inline citation is a link", async ({ page }) => {
+  await createEdition({
+    date: "2026-12-21",
+    stories: [
+      {
+        section: "Birmensdorf",
+        headline: "Gymnast leads the village club",
+        paragraphs: ["She competed. ([birmensdorfer.ch](https://birmensdorfer.ch/getroffen/))"],
+      },
+    ],
+  });
+
+  await page.goto("/editions/2026-12-21");
+
+  const gymnast = story(page, "Gymnast leads the village club");
+  await expect(gymnast.getByRole("paragraph").filter({ hasText: "She competed." })).toHaveText(
+    "She competed. (birmensdorfer.ch)",
+  );
+  await expect(gymnast.getByRole("link", { name: "birmensdorfer.ch" })).toHaveAttribute(
+    "href",
+    "https://birmensdorfer.ch/getroffen/",
+  );
+});
+
 test("On this day story shows its year", async ({ page }) => {
   await createEdition({
     date: "2026-12-21",
