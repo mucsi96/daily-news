@@ -10,13 +10,18 @@
 }
 
 @media print {
-  /* Everything is sized in rem, so this sets the body to 9.5pt and scales the rest with it. */
+  /*
+   * Everything is sized in rem, so this sets the body to 8pt and scales the rest with it:
+   * small enough that a full edition fits on two sheets printed on both sides.
+   */
   html {
-    font-size: calc(9.5pt / 1.0625);
+    font-size: calc(8pt / 1.0625);
   }
 
+  /* One leading for everything set in body type: stories, decks and sources lines. */
+  body,
   .story-body {
-    line-height: 1.3;
+    line-height: 1.25;
   }
 
   /* Four columns with 5mm gaps and hairline rules, the lead and "On this day" too. */
@@ -24,6 +29,11 @@
     columns: 4;
     column-gap: 5mm;
     column-rule: 0.5pt solid var(--color-rule);
+  }
+
+  /* Small caps need a floor, or the labels scale down below what a printer renders cleanly. */
+  .label {
+    font-size: 6.5pt;
   }
 
   /* Links print as their text, like a printed reference. */

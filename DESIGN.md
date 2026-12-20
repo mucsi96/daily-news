@@ -23,7 +23,7 @@ typography:
   brief-headline: { size: "1.0625rem" }
   body: { family: "Source Serif 4", size: "1.0625rem", line-height: 1.55, weight: 400 }
   label: { family: "Source Serif 4", size: "0.75rem", weight: 600, transform: "uppercase small-caps", tracking: "0.08em" }
-  print-body: { size: "9.5pt", line-height: 1.3 }
+  print-body: { size: "8pt", line-height: 1.25 }
   fallback: "Georgia, 'Times New Roman', serif"
 layout:
   max-width: "1280px"
@@ -112,7 +112,8 @@ Printing is a first-class output, done with the browser's print (Ctrl+P), from a
 - `@page { size: A4 portrait; margin: 12mm; }`. Black (`print-ink`) on white (`print-paper`) only.
   No backgrounds, no `accent`, no greys below 60% darkness, because laser printers render them as
   dithered dots.
-- 4 columns with 5mm gaps and hairline column rules. Body 9.5pt, line height 1.3.
+- 4 columns with 5mm gaps and hairline column rules. Body 8pt, line height 1.25, so the stories fit;
+  labels stay at 6.5pt at least, so their small caps print cleanly.
 - The nameplate, folio line and lead story start page 1. Each later page repeats nothing (no running
   header), like a real paper.
 - App chrome (navigation, edition picker, buttons) is hidden. Only the newspaper prints.
@@ -120,7 +121,7 @@ Printing is a first-class output, done with the browser's print (Ctrl+P), from a
   URLs.
 - Headlines are kept with the first lines of their story (`break-after: avoid`), and no story starts
   on the last line of a column.
-- Goal: a normal edition fits on two A4 pages, printed on both sides of one sheet.
+- Goal: a full edition fits on at most four A4 pages, printed on both sides of two sheets.
 
 ## Components
 

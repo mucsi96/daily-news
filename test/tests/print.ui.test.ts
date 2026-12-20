@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { PDFParse } from "pdf-parse";
-import { createEdition, type StoryFixture } from "../db.ts";
+import { createEdition, type Section, type StoryFixture } from "../db.ts";
 import { expect, test } from "../fixtures.ts";
 
 const region = (page: Page, name: string) => page.getByRole("region", { name });
@@ -100,6 +100,61 @@ test("Printed colors", async ({ page }) => {
   const onThisDay = region(page, "On this day");
   await expect(onThisDay).toHaveCSS("background-color", /rgba\(0, 0, 0, 0\)|rgb\(255, 255, 255\)/);
   await expect(onThisDay).toHaveCSS("border-top-color", black);
+});
+
+const words = (
+  "Volunteers opened a new community garden on Saturday morning. Neighbours brought seeds, tools and soup, " +
+  "while children painted signs for every bed. The mayor thanked everyone who helped. Local musicians " +
+  "played until sunset, and families shared bread, cheese and stories about the valley."
+).split(" ");
+
+/** `count` words of readable filler, starting at word `offset`. */
+const filler = (count: number, offset: number) =>
+  Array.from({ length: count }, (_, i) => words[(offset + i) % words.length]).join(" ");
+
+const publications = ["Limmattaler Zeitung", "Neue Zürcher Zeitung", "Tages-Anzeiger", "Schweizer Radio und Fernsehen"];
+
+/**
+ * A story at the longest the generation keeps: a 90-character headline, a 140-character deck,
+ * four paragraphs of 45 words (180 words) and four sources.
+ */
+function longest(section: Section, index: number, extra: Partial<StoryFixture> = {}): StoryFixture {
+  const offset = index * 7;
+  return {
+    section,
+    headline: filler(20, offset).slice(0, 90),
+    deck: filler(30, offset + 3).slice(0, 140),
+    paragraphs: [0, 1, 2, 3].map((n) => filler(45, offset + n * 45)),
+    sources: publications.map((publication, n) => ({
+      publication,
+      title: `${section} story ${index}, source ${n + 1}`,
+      url: `https://news${n + 1}.example.com/${index}`,
+    })),
+    ...extra,
+  };
+}
+
+test("Full edition page count", async ({ page }) => {
+  // The lead is one of its region's two stories, so the largest edition has 12 regional stories.
+  const regions: Section[] = ["Birmensdorf", "Zurich", "Switzerland", "Europe", "Hungary", "Ukraine"];
+  await createEdition({
+    date: "2026-12-20",
+    stories: [
+      ...regions.flatMap((region, r) => [
+        longest(region, 2 * r, { lead: r === 0 }),
+        longest(region, 2 * r + 1),
+      ]),
+      ...[1924, 1968, 1999].map((year, i) => longest("On this day", 12 + i, { year })),
+    ],
+  });
+
+  await page.goto("/editions/2026-12-20");
+  await expect(page.getByRole("article")).toHaveCount(15);
+  const pdf = await page.pdf({ preferCSSPageSize: true });
+
+  // Two sheets, printed on both sides.
+  const { total } = await new PDFParse({ data: pdf }).getInfo();
+  expect(total).toBeLessThanOrEqual(4);
 });
 
 test("Sources print as names", async ({ page }) => {

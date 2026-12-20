@@ -14,7 +14,7 @@ export function App() {
         <p className="text-sm text-muted-foreground italic">
           Stories worth waking up for
         </p>
-        <h1 className="font-nameplate text-[clamp(2.75rem,7vw,5.5rem)] leading-none">
+        <h1 className="font-nameplate text-[clamp(2.75rem,7vw,5.5rem)] leading-none print:text-[4.5rem]">
           Daily News
         </h1>
         <p className="text-right text-sm text-muted-foreground italic">

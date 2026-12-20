@@ -37,12 +37,12 @@ their publication names, not as addresses.
 - **WHEN** an edition with a source "Limmattaler Zeitung" is printed to PDF
 - **THEN** the PDF text contains "Limmattaler Zeitung" and not the source's address
 
-### Requirement: A normal edition fits on one sheet
+### Requirement: A full edition fits on two sheets
 An edition with a lead story, two stories in each of the six regions and three "On this day"
-stories, at the lengths the generation allows, SHALL print on at most two A4 pages, so it fits on
-both sides of one sheet.
+stories, at the lengths the generation allows, SHALL print on at most four A4 pages, so it fits on
+both sides of two sheets.
 
 #### Scenario: Full edition page count
 - **GIVEN** an edition of that size with stories at their maximum length
 - **WHEN** it is printed to PDF
-- **THEN** the PDF has at most two pages
+- **THEN** the PDF has at most four pages

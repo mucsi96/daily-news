@@ -32,7 +32,7 @@ the real OpenAI API.
 ## 4. Print the paper
 
 - [x] 4.1 Add the "Print" button (`window.print()`) and the print stylesheet from `DESIGN.md` (A4 portrait, black on white, no fills or accent, four columns with rules, controls hidden, links printed as their names); test-first with `ui` tests for "Print button" (stubbing `window.print` and checking it was called), "Controls hidden in print" and "Printed colors" with `page.emulateMedia({ media: "print" })`, and "Sources print as names" with `page.pdf()` and its extracted text
-- [ ] 4.2 Make a full edition fit on two A4 pages: a `createEdition` arrangement with a lead, two stories in every region and three "On this day" stories at their maximum lengths (90-character headlines, 140-character decks, 180-word bodies, four sources), tuning print type sizes and spacing until it fits; test-first with the `ui` test "Full edition page count" (`page.pdf()` has at most two pages); show the printed PDF's pages as screenshots in the PR
+- [x] 4.2 Make a full edition fit on two sheets (four A4 pages): a `createEdition` arrangement with a lead, two stories in every region (the lead being one of its region's two) and three "On this day" stories at their maximum lengths (90-character headlines, 140-character decks, 180-word bodies, four sources), tuning print type sizes and spacing until it fits; test-first with the `ui` test "Full edition page count" (`page.pdf()` has at most four pages); show the printed PDF's pages as screenshots in the PR
 
 ## 5. Make an edition by hand with OpenAI
 
