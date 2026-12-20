@@ -1,0 +1,4 @@
+schema: spec-driven
+created: 2026-12-20
+# Test tooling only: no capability's behavior changes.
+skip_specs: true
