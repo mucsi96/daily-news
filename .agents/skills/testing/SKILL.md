@@ -10,7 +10,9 @@ description: Daily News's testing strategy, based on the Testing Trophy. Behavio
 Behavior is tested e2e against the **Podman test pod**. `scripts/pod_up.sh` (see `delivery`) renders
 `test/test-pod.yaml` into `test/.pod.yaml` (gitignored) with a pod name per checkout,
 `daily-news-test-<checkout directory>`, and starts it with `podman kube play`, so worktrees each run
-their own pod side by side. `scripts/pod_down.sh` takes down only that checkout's pod. The pod runs the real server image,
+their own pod side by side. `scripts/pod_down.sh` takes down only that checkout's pod. It runs the server and mock OpenAI images
+by the IDs its own build produced (`--iidfile`), not the shared `:test` tags another checkout may have
+moved; with `SKIP_BUILD=1` (CI) it keeps the tags. The pod runs the real server image,
 PostgreSQL and the built client behind Traefik. Only systems we don't own are mocked:
 OIDC and the LLM (OpenAI). CI runs the same pod in its `test-e2e` job. `ui` tests run in Playwright Test,
 and `api` tests run in Vitest in Node.
