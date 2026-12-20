@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 export type Source = {
   publication: string
@@ -45,8 +45,8 @@ export type Latest = {
 export class ApiError extends Error {
   readonly status: number
 
-  constructor(path: string, status: number) {
-    super(`GET ${path} answered ${status}`)
+  constructor(path: string, status: number, method = "GET") {
+    super(`${method} ${path} answered ${status}`)
     this.status = status
   }
 }
@@ -76,10 +76,38 @@ async function getLatest(): Promise<Latest> {
   return { edition, today }
 }
 
+/** How often the front page checks on an edition being made. */
+const PRINTING_POLL_MS = 5000
+
 export function useLatestEdition() {
   return useQuery({
     queryKey: ["editions", "latest"],
     queryFn: getLatest,
+    refetchInterval: (query) =>
+      query.state.data?.today.status === "generating"
+        ? PRINTING_POLL_MS
+        : false,
+  })
+}
+
+/** Starts making the edition for `date`, which must be today in Zurich. */
+async function startEdition(date: string): Promise<void> {
+  const path = `/api/editions/${date}/generate`
+  const response = await fetch(path, { method: "POST" })
+  if (!response.ok) {
+    throw new ApiError(path, response.status, "POST")
+  }
+}
+
+/**
+ * Starts today's edition. It stays pending until the front page has reloaded
+ * the edition's state, so the button can't be pressed twice.
+ */
+export function useStartEdition() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: startEdition,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["editions"] }),
   })
 }
 

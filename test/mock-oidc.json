@@ -7,8 +7,8 @@
       "redirect_uri": "http://localhost:8150/test",
       "api_audience": "mock-api-client-id",
       "api_scope": null,
-      "allowed_users": ["owner"],
-      "roles": { "owner": ["readEditions", "manageEditions"] }
+      "allowed_users": ["owner", "reader"],
+      "roles": { "owner": ["readEditions", "manageEditions"], "reader": ["readEditions"] }
     }
   }
 }

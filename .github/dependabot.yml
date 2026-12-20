@@ -30,6 +30,10 @@ updates:
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
   - package-ecosystem: docker
+    directory: /test/mock_openai
+    patterns: ["*"]
+    multi-ecosystem-group: all-dependencies
+  - package-ecosystem: docker
     directory: /test
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies

@@ -1,0 +1,136 @@
+import type { Page } from "@playwright/test";
+import { zurichDay } from "../dates.ts";
+import { createEdition } from "../db.ts";
+import { expect, test } from "../fixtures.ts";
+import { failAll, holdAnswers, modelSource, modelStory, releaseAnswers, scriptSection } from "../openai.ts";
+
+const story = (page: Page, headline: string) => page.getByRole("article", { name: headline });
+const printTodaysEdition = (page: Page) => page.getByRole("button", { name: "Print today's edition" });
+const tryAgain = (page: Page) => page.getByRole("button", { name: "Try again" });
+
+/** The front page checks every 5 seconds while an edition is being made. */
+const untilPrinted = { timeout: 15_000 };
+
+const words = (count: number) => Array.from({ length: count }, () => "word").join(" ");
+
+test("Start the first edition", async ({ page }) => {
+  await scriptSection("Birmensdorf", { stories: [modelStory("Village choir fills the church")] });
+  await holdAnswers();
+
+  await page.goto("/");
+  await printTodaysEdition(page).click();
+
+  await expect(page.getByRole("heading", { name: "Today's edition is still at the printer." })).toBeVisible();
+  await releaseAnswers();
+  await expect(story(page, "Village choir fills the church")).toBeVisible(untilPrinted);
+  await expect(page.getByText("No. 1", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Print today's edition" })).toHaveCount(0);
+});
+
+test("Start today's edition next to yesterday's", async ({ page }) => {
+  await createEdition({ date: zurichDay(-1), stories: [{ section: "Zurich", headline: "Yesterday's good news" }] });
+  await scriptSection("Zurich", { stories: [modelStory("Lake swimmers greet the winter sun")] });
+
+  await page.goto("/");
+  await expect(story(page, "Yesterday's good news")).toBeVisible();
+  await printTodaysEdition(page).click();
+
+  await expect(story(page, "Lake swimmers greet the winter sun")).toBeVisible(untilPrinted);
+  await expect(page.getByText("No. 2", { exact: true })).toBeVisible();
+});
+
+test("Try again after a failure", async ({ page }) => {
+  await createEdition({ date: zurichDay(), status: "failed" });
+  await scriptSection("Hungary", { stories: [modelStory("Budapest opens a rooftop garden")] });
+
+  await page.goto("/");
+  await tryAgain(page).click();
+
+  await expect(story(page, "Budapest opens a rooftop garden")).toBeVisible(untilPrinted);
+  await expect(tryAgain(page)).toHaveCount(0);
+});
+
+test("Invented source is dropped", async ({ page }) => {
+  await scriptSection("Zurich", {
+    stories: [
+      modelStory("Tram drivers knit scarves for the zoo", {
+        sources: [modelSource("https://zoo.example.com/scarves", { publication: "Zoo News" })],
+      }),
+      modelStory("Lake swimmers greet the winter sun", {
+        sources: [
+          modelSource("https://lake.example.com/winter-swim", { publication: "Lake Gazette" }),
+          modelSource("https://city.example.com/swimmers/", { publication: "City Herald" }),
+        ],
+      }),
+    ],
+    searchResults: ["https://lake.example.com/winter-swim", "https://zoo.example.com/"],
+    citations: ["https://city.example.com/swimmers?utm_source=openai"],
+  });
+
+  await page.goto("/");
+  await printTodaysEdition(page).click();
+
+  const swimmers = story(page, "Lake swimmers greet the winter sun");
+  await expect(swimmers).toBeVisible(untilPrinted);
+  await expect(story(page, "Tram drivers knit scarves for the zoo")).toHaveCount(0);
+  await expect(swimmers.getByRole("link", { name: "Lake Gazette" })).toHaveAttribute(
+    "href",
+    "https://lake.example.com/winter-swim",
+  );
+  await expect(swimmers.getByRole("link", { name: "City Herald" })).toHaveAttribute(
+    "href",
+    "https://city.example.com/swimmers/",
+  );
+});
+
+test("Story without sources is dropped", async ({ page }) => {
+  await scriptSection("Europe", {
+    stories: [modelStory("A story without sources", { sources: [] }), modelStory("Night trains return to the Alps")],
+  });
+
+  await page.goto("/");
+  await printTodaysEdition(page).click();
+
+  await expect(story(page, "Night trains return to the Alps")).toBeVisible(untilPrinted);
+  await expect(story(page, "A story without sources")).toHaveCount(0);
+});
+
+test("Overlong story is dropped", async ({ page }) => {
+  await scriptSection("Switzerland", {
+    stories: [
+      modelStory("Glacier choir sings for four hundred words", { paragraphs: [words(200), words(200)] }),
+      modelStory("Mountain village opens a free library"),
+    ],
+  });
+
+  await page.goto("/");
+  await printTodaysEdition(page).click();
+
+  await expect(story(page, "Mountain village opens a free library")).toBeVisible(untilPrinted);
+  await expect(story(page, "Glacier choir sings for four hundred words")).toHaveCount(0);
+});
+
+test("Highest rated story leads", async ({ page }) => {
+  await scriptSection("Birmensdorf", { stories: [modelStory("Village choir fills the church", { rating: 3 })] });
+  await scriptSection("Hungary", { stories: [modelStory("Budapest opens a rooftop garden", { rating: 5 })] });
+  await scriptSection("Ukraine", { stories: [modelStory("Kyiv students build a solar bus stop", { rating: 5 })] });
+
+  await page.goto("/");
+  await printTodaysEdition(page).click();
+
+  await expect(page.getByRole("article").first()).toHaveAccessibleName("Budapest opens a rooftop garden", untilPrinted);
+  await expect(page.getByRole("region", { name: "Hungary" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Ukraine" }).getByRole("article")).toHaveAccessibleName(
+    "Kyiv students build a solar bus stop",
+  );
+});
+
+test("Nothing usable", async ({ page }) => {
+  await failAll();
+
+  await page.goto("/");
+  await printTodaysEdition(page).click();
+
+  await expect(page.getByRole("heading", { name: "Today's edition could not be printed." })).toBeVisible(untilPrinted);
+  await expect(tryAgain(page)).toBeVisible();
+});

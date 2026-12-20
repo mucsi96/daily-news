@@ -12,6 +12,16 @@ pub struct Config {
     pub oidc_issuer: String,
     /// The API's app registration, the audience of its access tokens.
     pub api_client_id: String,
+    pub openai: OpenAiConfig,
+}
+
+/// Where and how the server reaches OpenAI's Responses API.
+pub struct OpenAiConfig {
+    /// A secret, so it is never logged.
+    pub api_key: String,
+    /// `https://api.openai.com` in production, the mock in the test pod.
+    pub base_url: String,
+    pub model: String,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -29,6 +39,8 @@ pub enum ConfigError {
     InvalidDbUrl,
     #[error("OIDC_ISSUER must be an HTTPS URL, or HTTP on localhost")]
     InvalidOidcIssuer,
+    #[error("OPENAI_BASE_URL must be an HTTPS URL, or HTTP on localhost")]
+    InvalidOpenAiBaseUrl,
 }
 
 impl Config {
@@ -51,6 +63,7 @@ impl Config {
             )?,
             oidc_issuer: oidc_issuer(required("OIDC_ISSUER")?)?,
             api_client_id: required("API_CLIENT_ID")?,
+            openai: OpenAiConfig::new(required("OPENAI_API_KEY")?)?,
         })
     }
 
@@ -69,6 +82,23 @@ impl Config {
             )?,
             oidc_issuer: oidc_issuer(entra_issuer(&secret(&client, "tenant-id").await?))?,
             api_client_id: secret(&client, "api-client-id").await?,
+            openai: OpenAiConfig::new(secret(&client, "openai-api-key").await?)?,
+        })
+    }
+}
+
+impl OpenAiConfig {
+    /// The key comes from where the other secrets do; the address and the
+    /// model are deployment settings, so they are always environment variables.
+    fn new(api_key: String) -> Result<Self, ConfigError> {
+        let base_url = required("OPENAI_BASE_URL")?;
+        if !is_secure_or_local(&base_url) {
+            return Err(ConfigError::InvalidOpenAiBaseUrl);
+        }
+        Ok(Self {
+            api_key,
+            base_url: base_url.trim_end_matches('/').to_owned(),
+            model: required("OPENAI_MODEL")?,
         })
     }
 }
@@ -116,11 +146,22 @@ fn database_url(base: &str, username: &str, password: &str) -> Result<String, Co
 
 /// Tokens are only trusted from an issuer reached over TLS, except in the test pod.
 fn oidc_issuer(issuer: String) -> Result<String, ConfigError> {
-    let url = Url::parse(&issuer).map_err(|_| ConfigError::InvalidOidcIssuer)?;
+    if is_secure_or_local(&issuer) {
+        Ok(issuer)
+    } else {
+        Err(ConfigError::InvalidOidcIssuer)
+    }
+}
+
+/// HTTPS, or plain HTTP to a service in the same pod (the test pod's mocks).
+fn is_secure_or_local(address: &str) -> bool {
+    let Ok(url) = Url::parse(address) else {
+        return false;
+    };
     let local = matches!(url.host_str(), Some("localhost" | "127.0.0.1"));
     match url.scheme() {
-        "https" => Ok(issuer),
-        "http" if local => Ok(issuer),
-        _ => Err(ConfigError::InvalidOidcIssuer),
+        "https" => true,
+        "http" => local,
+        _ => false,
     }
 }

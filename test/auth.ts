@@ -62,6 +62,16 @@ export async function getAccessTokenWithoutRoles(): Promise<string> {
   }
 }
 
+/** A valid token for a user who may read the paper but not make editions. */
+export async function getReaderAccessToken(): Promise<string> {
+  await control("reset", { user: "reader", mode: "normal" });
+  try {
+    return await getAccessToken();
+  } finally {
+    await resetIdentity();
+  }
+}
+
 /** Back to the owner with their roles, and no codes or refresh tokens issued. */
 export async function resetIdentity(): Promise<void> {
   await control("reset", { user: "owner", mode: "normal" });

@@ -105,6 +105,19 @@ impl Auth {
     }
 }
 
+/// Checks the request's bearer token for `role`.
+async fn authorize_request<S>(parts: &mut Parts, state: &S, role: &str) -> Result<(), AppError>
+where
+    Auth: FromRef<S>,
+    S: Send + Sync,
+{
+    let TypedHeader(Authorization(bearer)) =
+        TypedHeader::<Authorization<Bearer>>::from_request_parts(parts, state)
+            .await
+            .map_err(|_| AppError::Unauthorized)?;
+    Auth::from_ref(state).authorize(bearer.token(), role).await
+}
+
 /// Extracting it proves the caller may read the editions (role `readEditions`).
 pub struct ReadEditions;
 
@@ -116,13 +129,23 @@ where
     type Rejection = AppError;
 
     async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, AppError> {
-        let TypedHeader(Authorization(bearer)) =
-            TypedHeader::<Authorization<Bearer>>::from_request_parts(parts, state)
-                .await
-                .map_err(|_| AppError::Unauthorized)?;
-        Auth::from_ref(state)
-            .authorize(bearer.token(), "readEditions")
-            .await?;
+        authorize_request(parts, state, "readEditions").await?;
         Ok(ReadEditions)
+    }
+}
+
+/// Extracting it proves the caller may make editions (role `manageEditions`).
+pub struct ManageEditions;
+
+impl<S> FromRequestParts<S> for ManageEditions
+where
+    Auth: FromRef<S>,
+    S: Send + Sync,
+{
+    type Rejection = AppError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, AppError> {
+        authorize_request(parts, state, "manageEditions").await?;
+        Ok(ManageEditions)
     }
 }

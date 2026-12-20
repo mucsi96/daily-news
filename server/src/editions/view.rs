@@ -11,7 +11,7 @@ use serde::Serialize;
 use super::store::{EditionRecord, SourceRecord, StoryRecord};
 
 /// The paper's sections, in the order it prints them.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Section {
     Birmensdorf,
     Zurich,
@@ -22,7 +22,7 @@ pub enum Section {
     OnThisDay,
 }
 
-const REGIONS: [Section; 6] = [
+pub const REGIONS: [Section; 6] = [
     Section::Birmensdorf,
     Section::Zurich,
     Section::Switzerland,
@@ -32,6 +32,19 @@ const REGIONS: [Section; 6] = [
 ];
 
 impl Section {
+    /// How the database stores it and the model's requests name it.
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Birmensdorf => "birmensdorf",
+            Self::Zurich => "zurich",
+            Self::Switzerland => "switzerland",
+            Self::Europe => "europe",
+            Self::Hungary => "hungary",
+            Self::Ukraine => "ukraine",
+            Self::OnThisDay => "on_this_day",
+        }
+    }
+
     fn name(self) -> &'static str {
         match self {
             Self::Birmensdorf => "Birmensdorf",
@@ -54,16 +67,11 @@ impl TryFrom<String> for Section {
     type Error = UnknownSection;
 
     fn try_from(key: String) -> Result<Self, Self::Error> {
-        Ok(match key.as_str() {
-            "birmensdorf" => Self::Birmensdorf,
-            "zurich" => Self::Zurich,
-            "switzerland" => Self::Switzerland,
-            "europe" => Self::Europe,
-            "hungary" => Self::Hungary,
-            "ukraine" => Self::Ukraine,
-            "on_this_day" => Self::OnThisDay,
-            _ => return Err(UnknownSection(key)),
-        })
+        REGIONS
+            .into_iter()
+            .chain([Self::OnThisDay])
+            .find(|section| section.key() == key)
+            .ok_or(UnknownSection(key))
     }
 }
 
@@ -80,17 +88,26 @@ pub enum Status {
 #[error("unknown edition status {0}")]
 pub struct UnknownStatus(String);
 
+impl Status {
+    /// How the database stores it.
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Generating => "generating",
+            Self::Published => "published",
+            Self::Failed => "failed",
+        }
+    }
+}
+
 /// The stored status, as the database's check constraint allows it.
 impl TryFrom<String> for Status {
     type Error = UnknownStatus;
 
     fn try_from(status: String) -> Result<Self, Self::Error> {
-        Ok(match status.as_str() {
-            "generating" => Self::Generating,
-            "published" => Self::Published,
-            "failed" => Self::Failed,
-            _ => return Err(UnknownStatus(status)),
-        })
+        [Self::Generating, Self::Published, Self::Failed]
+            .into_iter()
+            .find(|known| known.key() == status)
+            .ok_or(UnknownStatus(status))
     }
 }
 

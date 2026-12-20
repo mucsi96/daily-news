@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { zurichDay } from "../dates.ts";
 import { createEdition } from "../db.ts";
 import { expect, test } from "../fixtures.ts";
 
@@ -144,13 +145,6 @@ test("On this day story shows its year", async ({ page }) => {
   const apollo = region(page, "On this day").getByRole("article", { name: /Apollo 8 orbits the Moon/ });
   await expect(apollo.getByRole("heading")).toHaveText("1968 Apollo 8 orbits the Moon");
 });
-
-/** A day relative to today in Zurich, the day the server calls today, as YYYY-MM-DD. */
-function zurichDay(offset = 0): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Zurich" }).format(
-    new Date(Date.now() + offset * 24 * 60 * 60 * 1000),
-  );
-}
 
 test("Open an earlier edition", async ({ page }) => {
   await createEdition({ date: "2026-12-19" });

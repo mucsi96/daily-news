@@ -59,6 +59,30 @@ jobs:
           path: /tmp/server-image.tar
           retention-days: 1
 
+  build-mock-openai-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: ${{ github.workflow }}-build-mock-openai-image-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Build mock OpenAI image
+        uses: docker/build-push-action@v7
+        with:
+          context: test/mock_openai
+          tags: localhost/daily-news-mock-openai:test
+          outputs: type=docker,dest=/tmp/mock-openai-image.tar
+          cache-from: type=gha,scope=mock-openai
+          cache-to: type=gha,mode=max,scope=mock-openai
+      - name: Upload mock OpenAI image
+        uses: actions/upload-artifact@v7
+        with:
+          name: mock-openai-image
+          path: /tmp/mock-openai-image.tar
+          retention-days: 1
+
   build-client:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -94,7 +118,7 @@ jobs:
     concurrency:
       group: ${{ github.workflow }}-test-e2e-${{ github.ref }}
       cancel-in-progress: true
-    needs: [check-server, build-server-image, build-client]
+    needs: [check-server, build-server-image, build-client, build-mock-openai-image]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6

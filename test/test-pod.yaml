@@ -1,6 +1,6 @@
 # The app as it runs in production, behind Traefik on :8150, the only entry
-# point for the tests. PostgreSQL and the mock OIDC provider are also published
-# on the host, for the test helpers only.
+# point for the tests. PostgreSQL, the mock OIDC provider and the mock OpenAI
+# API are also published on the host, for the test helpers only.
 apiVersion: v1
 kind: Pod
 metadata:
@@ -105,6 +105,12 @@ spec:
           value: http://localhost:8153/default
         - name: API_CLIENT_ID
           value: mock-api-client-id
+        - name: OPENAI_API_KEY
+          value: test-openai-api-key
+        - name: OPENAI_BASE_URL
+          value: http://localhost:8154
+        - name: OPENAI_MODEL
+          value: test-model
       livenessProbe:
         exec:
           command: ["/app/daily-news-server", "--healthcheck"]
@@ -112,6 +118,22 @@ spec:
         initialDelaySeconds: 2
         periodSeconds: 2
         failureThreshold: 30
+
+    # Scripted Responses API: answers per request's metadata.section, records
+    # the requests, and has control endpoints for the tests (test/openai.ts).
+    - name: mock-openai
+      image: localhost/daily-news-mock-openai:test
+      ports:
+        - containerPort: 8154
+          hostPort: 8154
+      # An httpGet probe runs curl in the container; the Node image has
+      # only busybox wget.
+      livenessProbe:
+        exec:
+          command: ["wget", "-q", "-O", "/dev/null", "http://localhost:8154/health"]
+        initialDelaySeconds: 1
+        periodSeconds: 2
+        failureThreshold: 10
 
     - name: client
       image: docker.io/library/nginx:1.31.7

@@ -4,6 +4,7 @@ use tower_sec_fetch::SecFetchLayer;
 
 use crate::auth::Auth;
 use crate::db::DbPool;
+use crate::generation::OpenAi;
 
 pub mod auth;
 pub mod config;
@@ -11,6 +12,7 @@ pub mod db;
 mod editions;
 pub mod error;
 mod extract;
+pub mod generation;
 mod health;
 pub mod schema;
 
@@ -19,6 +21,7 @@ pub mod schema;
 pub struct AppState {
     pub pool: DbPool,
     pub auth: Auth,
+    pub openai: OpenAi,
 }
 
 /// Every route. Used by `main` and shared with anything that builds the app.
@@ -27,6 +30,7 @@ pub fn app(state: AppState) -> Router {
     // site makes with the user's gateway session are rejected (CSRF).
     let api = Router::new()
         .merge(editions::routes())
+        .merge(generation::routes())
         .layer(SecFetchLayer::default());
     Router::new()
         .merge(health::routes())
