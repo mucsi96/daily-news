@@ -1,6 +1,8 @@
-# The app as it runs in production, behind Traefik on :8150, the only entry
-# point for the tests. PostgreSQL, the mock OIDC provider and the mock OpenAI
-# API are also published on the host, for the test helpers only.
+# The app as it runs in production, behind Traefik, the only entry point for
+# the tests. PostgreSQL, the mock OIDC provider and the mock OpenAI API are also
+# published on the host, for the test helpers only. There is no hostPort:
+# scripts/pod_up.sh names the pod per checkout, has Podman pick each host port
+# and writes the addresses to test/.pod.env.
 apiVersion: v1
 kind: Pod
 metadata:
@@ -11,7 +13,6 @@ spec:
       image: docker.io/library/traefik:v3.6
       ports:
         - containerPort: 80
-          hostPort: 8150
       volumeMounts:
         - name: traefik-config
           mountPath: /etc/traefik/traefik.yaml
@@ -30,7 +31,6 @@ spec:
       image: docker.io/library/postgres:17.12-alpine
       ports:
         - containerPort: 5432
-          hostPort: 8152
       env:
         - name: POSTGRES_DB
           value: test
@@ -52,13 +52,12 @@ spec:
     # Issuer, audience and roles match the platform's API registration. The
     # fixture config (mock-oidc.json) sets them and enables /test/reset and
     # /test/mode, which issue a token without roles for the rejection tests.
-    # The container port equals the host port, so the helpers on the host and
-    # the server reach the issuer at the same address.
+    # The issuer comes from issuer_url in mock-oidc.json, not from the request,
+    # so tokens fetched through the published host port match OIDC_ISSUER.
     - name: mock-oidc
       image: ghcr.io/mucsi96/mock-oidc-provider:15
       ports:
         - containerPort: 8153
-          hostPort: 8153
       volumeMounts:
         - name: mock-oidc-config
           mountPath: /etc/mock-oidc/config.json
@@ -123,7 +122,6 @@ spec:
       image: localhost/daily-news-mock-openai:test
       ports:
         - containerPort: 8154
-          hostPort: 8154
       # An httpGet probe runs curl in the container; the Node image has
       # only busybox wget.
       livenessProbe:

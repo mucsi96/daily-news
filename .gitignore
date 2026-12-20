@@ -33,4 +33,5 @@
 /test/test-results/
 /test/playwright-report/
 /test/.pod.env
+/test/.pod.yaml
 /client/dist/
