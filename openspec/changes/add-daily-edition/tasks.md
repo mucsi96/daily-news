@@ -27,7 +27,7 @@ the real OpenAI API.
 
 ## 3. Deploy the paper to production
 
-- [ ] 3.1 Add publish-server, publish-client and deploy jobs, `scripts/deploy.sh`, `scripts/pull_kubeconfig.sh` and `scripts/prepare-client.mjs` (+ its test) from the delivery templates (namespace `daily-news`, releases `daily-news-server` and `daily-news-client`, service account `daily-news-api-workload-identity`, chart versions pinned from the chart index, memory requests and limits from measured usage with a comment); verify the pipeline deploys on merge, the server pod is ready, and the production front page shows "no edition yet" after sign-in
+- [x] 3.1 Add publish-server, publish-client and deploy jobs, `scripts/deploy.sh`, `scripts/pull_kubeconfig.sh` and `scripts/prepare-client.mjs` (+ its test) from the delivery templates (namespace `daily-news`, releases `daily-news-server` and `daily-news-client`, service account `daily-news-api-workload-identity`, chart versions pinned from the chart index, memory requests and limits from measured usage with a comment); verify the pipeline deploys on merge, the server pod is ready, and the production front page shows "no edition yet" after sign-in
 
 ## 4. Print the paper
 
