@@ -32,4 +32,5 @@
 /test/node_modules/
 /test/test-results/
 /test/playwright-report/
+/test/.pod.env
 /client/dist/

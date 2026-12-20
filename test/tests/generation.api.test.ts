@@ -3,9 +3,10 @@ import { getAccessToken, getReaderAccessToken } from "../auth.ts";
 import { zurichDay } from "../dates.ts";
 import { createEdition, getEditionStatus } from "../db.ts";
 import { modelSource, modelStory, recordedRequests, scriptSection } from "../openai.ts";
+import { pod } from "../pod.ts";
 import { regions, sectionKeys } from "../sections.ts";
 
-const api = "http://localhost:8150/api";
+const api = `${pod.baseUrl}/api`;
 let token: string;
 
 beforeAll(async () => {

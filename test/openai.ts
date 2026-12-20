@@ -1,9 +1,10 @@
 // Node only: controls the mock OpenAI Responses API in the test pod. Each
 // request is answered from the script for its `metadata.section`.
 import { zurichDay } from "./dates.ts";
+import { pod } from "./pod.ts";
 import { type Section, sectionKeys } from "./sections.ts";
 
-const mock = "http://localhost:8154";
+const mock = pod.openaiUrl;
 
 /** A source as the model's structured output names it. */
 export type ModelSource = {

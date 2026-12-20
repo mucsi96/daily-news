@@ -2,12 +2,14 @@
 // signed with its key and carrying the roles set in mock-oidc.json.
 import { createHash, randomBytes } from "node:crypto";
 import type { BrowserContext } from "@playwright/test";
+import { pod } from "./pod.ts";
 
-const provider = "http://localhost:8153";
+const provider = pod.oidcUrl;
 const issuer = `${provider}/default`;
 // The client registered in mock-oidc.json.
 const clientId = "daily-news-test";
 const clientSecret = "daily-news-test-secret";
+// Only compared by the mock; the helper never follows the redirect.
 const redirectUri = "http://localhost:8150/test";
 
 /**

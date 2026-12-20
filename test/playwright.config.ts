@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { pod } from "./pod.ts";
 
 const ci = Boolean(process.env.CI);
 
@@ -13,7 +14,7 @@ export default defineConfig({
   forbidOnly: ci,
   reporter: ci ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
-    baseURL: "http://localhost:8150",
+    baseURL: pod.baseUrl,
     // Fixed, so tests can compare the dates the app formats.
     locale: "en-GB",
     timezoneId: "Europe/Zurich",

@@ -9,7 +9,7 @@ description: Daily News's testing strategy, based on the Testing Trophy. Behavio
 
 Behavior is tested e2e against the **Podman test pod**. `podman kube play` starts it from
 `test/test-pod.yaml` (`scripts/pod_up.sh`, see `delivery`). The pod runs the real server image,
-PostgreSQL and the built client behind Traefik on `:8150`. Only systems we don't own are mocked:
+PostgreSQL and the built client behind Traefik. Only systems we don't own are mocked:
 OIDC and the LLM (OpenAI). CI runs the same pod in its `test-e2e` job. `ui` tests run in Playwright Test,
 and `api` tests run in Vitest in Node.
 
@@ -57,10 +57,11 @@ no MSW and no tests against a mounted server.
 
 ```
 test/
-  playwright.config.ts   # `ui` tests: Chromium, one worker, baseURL http://localhost:8150
+  playwright.config.ts   # `ui` tests: Chromium, one worker, baseURL pod.baseUrl
   vitest.config.ts       # `api` tests: Node, one file at a time
   fixtures.ts            # Playwright `test`: resets state before every test, signs the context in
   api-setup.ts           # Vitest beforeEach: resetState()
+  pod.ts                 # the pod's addresses, read from .pod.env (written by scripts/pod_up.sh)
   db.ts                  # PostgreSQL: resetState(), createEdition(), ...
   auth.ts                # real access token from the mock OIDC provider, signIn()/signOut()
   app.ts                 # tableData() and other read-by-role helpers
@@ -93,8 +94,12 @@ database, so they never run at the same time.
   answers `/oauth2/userinfo`, standing in for the gateway. The server still verifies a real JWT.
   `signOut(context)` removes both. `api` tests send the token from `getAccessToken()` in the
   `authorization` header.
-- **Ports.** Traefik on `:8150` is the only entry point to the app. PostgreSQL and each mock's
-  control port are also published on the host, but only for the test helpers.
+- **Addresses.** `scripts/pod_up.sh` writes the pod's addresses to `test/.pod.env` (gitignored):
+  `POD_NAME`, `BASE_URL`, `DB_PORT`, `OIDC_URL` and `OPENAI_URL`. `pod.ts` reads it and exports `pod`,
+  and every helper builds its URLs from `pod`, never from a fixed port. Without the file, the suite
+  fails with "Start the test pod with scripts/pod_up.sh". Traefik at `pod.baseUrl` is the only entry
+  point to the app. PostgreSQL and each mock's control port are also published on the host, but only
+  for the test helpers.
 - **CI.** Playwright uses `retries: 2` and `forbidOnly` on CI; Vitest uses `retry: 2` and
   `allowOnly: false`. Playwright keeps a trace and a screenshot of each failed test in
   `test-results/` and writes an HTML report to `playwright-report/`. CI uploads both (`delivery`).
@@ -175,7 +180,7 @@ export default defineConfig({
   workers: 1,
   retries: process.env.CI ? 2 : 0,
   forbidOnly: Boolean(process.env.CI),
-  use: { baseURL: "http://localhost:8150", trace: "retain-on-failure", screenshot: "only-on-failure" },
+  use: { baseURL: pod.baseUrl, trace: "retain-on-failure", screenshot: "only-on-failure" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 });
 ```
@@ -192,7 +197,7 @@ export const test = base.extend<{ resetState: void }>({
 
 `api` tests are plain Vitest tests in Node (`vitest.config.ts` with `environment: "node"`,
 `fileParallelism: false` and `setupFiles: ["./api-setup.ts"]`). They call
-`http://localhost:8150/api` with `fetch`. Expect only a handful per feature. Write one only when no
+`${pod.baseUrl}/api` with `fetch`. Expect only a handful per feature. Write one only when no
 UI can show the behavior:
 
 - **The server's own security checks.** `ui` tests stand in for the gateway with a valid token, so
