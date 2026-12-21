@@ -46,7 +46,7 @@ echo "Updating Helm repositories..."
 helm repo add mucsi96 https://mucsi96.github.io/k8s-helm-charts --force-update
 
 # Look versions up in https://mucsi96.github.io/k8s-helm-charts/index.yaml.
-serverChartVersion=7.0.0
+serverChartVersion=8.0.0
 staticClientAppChartVersion=5.0.0
 
 helm status "$AUTH_RELEASE" --namespace "$NAMESPACE" >/dev/null
@@ -70,7 +70,6 @@ helm upgrade "$SERVER_RELEASE_NAME" mucsi96/rust-app \
     --version "$serverChartVersion" \
     --set-string image="$SERVER_IMAGE" \
     --set host="$HOSTNAME" \
-    --set basePath=/api \
     --set-json auth="$PROXY_AUTH" \
     --set clientId="$API_CLIENT_ID" \
     --set serviceAccountName="$SERVICE_ACCOUNT_NAME" \
