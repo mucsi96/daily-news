@@ -48,8 +48,8 @@ the real OpenAI API.
 
 ## 7. Every morning
 
-- [ ] 7.1 Add `EDITION_SCHEDULE` (`HH:MM` or `manual`, required; `manual` in the test pod, `05:00` in `scripts/deploy.sh`), the pure `schedule::plan::next_action` and the Tokio schedule task calling `generation::run`, marking editions left `generating` as failed at startup and catching up a missed run. `next_action` is a complex utility: test it first with unit tests for "Morning run", "Already published", "Time zone change" (both DST days), "Manual schedule" and "Server was down at 05:00"; test "Interrupted edition" e2e by arranging an edition being made, restarting the server container and seeing the failed notice with "Try again"
-- [ ] 7.2 Retry a failed scheduled run up to two more times, 15 minutes apart, in `next_action`; test-first with unit tests for "Second try succeeds" and "All tries fail" (what the front page then shows is already covered by the "Today's edition failed" and "Try again after a failure" `ui` tests)
+- [x] 7.1 Add `EDITION_SCHEDULE` (`HH:MM` or `manual`, required; `manual` in the test pod, `05:00` in `scripts/deploy.sh`), the pure `schedule::plan::next_action` and the Tokio schedule task calling `generation::run`, marking editions left `generating` as failed at startup and catching up a missed run. `next_action` is a complex utility: test it first with unit tests for "Morning run", "Already published", "Time zone change" (both DST days), "Manual schedule" and "Server was down at 05:00"; test "Interrupted edition" e2e by arranging an edition being made, restarting the server container and seeing the failed notice with "Try again"
+- [x] 7.2 Retry a failed scheduled run up to two more times, 15 minutes apart, in `next_action`; test-first with unit tests for "Second try succeeds" and "All tries fail" (what the front page then shows is already covered by the "Today's edition failed" and "Try again after a failure" `ui` tests)
 - [ ] 7.3 Verify in production that the next morning's edition is published by 05:30 without anyone starting it, and read and print it; record the result in the PR
 
 ## Workflow follow-up

@@ -8,8 +8,8 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
-use jiff::Timestamp;
 use jiff::civil::Date;
+use jiff::{Timestamp, ZonedDateTime};
 use serde::Serialize;
 
 use crate::AppState;
@@ -18,6 +18,7 @@ use crate::db::DbConn;
 use crate::error::AppError;
 use crate::extract::Path;
 
+pub(crate) use store::status_on;
 use view::Edition;
 pub(crate) use view::{REGIONS, Section, Status};
 
@@ -80,10 +81,14 @@ async fn by_date(
         .ok_or(AppError::NotFound)
 }
 
-/// Today's date in Zurich, the only day an edition can be made for.
-pub(crate) fn today() -> Result<Date, AppError> {
+/// The time in Zurich, where the paper's days and mornings are.
+pub(crate) fn now() -> Result<ZonedDateTime, AppError> {
     Timestamp::now()
         .in_tz(ZONE)
-        .map(|now| now.date())
         .map_err(|error| AppError::Internal(error.into()))
+}
+
+/// Today's date in Zurich, the only day an edition can be made for.
+pub(crate) fn today() -> Result<Date, AppError> {
+    now().map(|now| now.date())
 }
