@@ -20,6 +20,8 @@ AZURE_KEYVAULT_ENDPOINT="https://${AZURE_KEYVAULT_NAME}.vault.azure.net/"
 # The server reads its OpenAI key from Key Vault (openai-api-key); the model is
 # set in the server's code (config.rs).
 OPENAI_BASE_URL=https://api.openai.com
+# The morning edition is made at this time, Zurich time (HH:MM, or manual).
+EDITION_SCHEDULE=05:00
 
 # Keep the kubeconfig in RAM and delete it on exit.
 KUBECONFIG=$(mktemp /dev/shm/kubeconfig.XXXXXX)
@@ -74,6 +76,7 @@ helm upgrade "$SERVER_RELEASE_NAME" mucsi96/rust-app \
     --set serviceAccountName="$SERVICE_ACCOUNT_NAME" \
     --set env.AZURE_KEYVAULT_ENDPOINT="$AZURE_KEYVAULT_ENDPOINT" \
     --set env.OPENAI_BASE_URL="$OPENAI_BASE_URL" \
+    --set-string env.EDITION_SCHEDULE="$EDITION_SCHEDULE" \
     --set resources.requests.memory=16Mi \
     --set resources.requests.cpu=10m \
     --set resources.limits.memory=128Mi \

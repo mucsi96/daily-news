@@ -14,6 +14,7 @@ pub mod error;
 mod extract;
 pub mod generation;
 mod health;
+pub mod schedule;
 pub mod schema;
 
 /// What handlers share. Each field is extracted on its own with `State<T>`.

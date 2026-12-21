@@ -1,7 +1,8 @@
 // Node only: where the test pod is. scripts/pod_up.sh writes its addresses to
 // test/.pod.env, and every helper builds its URLs from here.
+import { execFile } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { parseEnv } from "node:util";
+import { parseEnv, promisify } from "node:util";
 
 const file = new URL(".pod.env", import.meta.url);
 
@@ -27,3 +28,21 @@ export const pod = {
   oidcUrl: value("OIDC_URL"),
   openaiUrl: value("OPENAI_URL"),
 };
+
+const execFileAsync = promisify(execFile);
+
+/** Restarts the server container, as a crash or a deploy would, and waits until it is healthy again. */
+export async function restartServer(): Promise<void> {
+  const container = `${pod.name}-server`;
+  await execFileAsync("podman", ["restart", container]);
+  const deadline = Date.now() + 60_000;
+  for (;;) {
+    try {
+      await execFileAsync("podman", ["healthcheck", "run", container]);
+      return;
+    } catch (error) {
+      if (Date.now() > deadline) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+  }
+}

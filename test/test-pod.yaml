@@ -108,6 +108,9 @@ spec:
           value: test-openai-api-key
         - name: OPENAI_BASE_URL
           value: http://localhost:8154
+        # Tests start editions through the API; nothing starts on its own.
+        - name: EDITION_SCHEDULE
+          value: manual
       livenessProbe:
         exec:
           command: ["/app/daily-news-server", "--healthcheck"]

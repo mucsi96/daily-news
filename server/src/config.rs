@@ -4,6 +4,8 @@ use azure_identity::WorkloadIdentityCredential;
 use azure_security_keyvault_secrets::SecretClient;
 use url::Url;
 
+use crate::schedule::{InvalidSchedule, Schedule};
+
 /// Settings read at startup. A missing value stops the server.
 pub struct Config {
     /// Holds the database password, so it is never logged.
@@ -13,6 +15,8 @@ pub struct Config {
     /// The API's app registration, the audience of its access tokens.
     pub api_client_id: String,
     pub openai: OpenAiConfig,
+    /// When the edition is made on its own: `HH:MM` in Zurich, or `manual`.
+    pub schedule: Schedule,
 }
 
 /// Where and how the server reaches OpenAI's Responses API.
@@ -45,6 +49,8 @@ pub enum ConfigError {
     InvalidOidcIssuer,
     #[error("OPENAI_BASE_URL must be an HTTPS URL, or HTTP on localhost")]
     InvalidOpenAiBaseUrl,
+    #[error(transparent)]
+    InvalidSchedule(#[from] InvalidSchedule),
 }
 
 impl Config {
@@ -68,6 +74,7 @@ impl Config {
             oidc_issuer: oidc_issuer(required("OIDC_ISSUER")?)?,
             api_client_id: required("API_CLIENT_ID")?,
             openai: OpenAiConfig::new(required("OPENAI_API_KEY")?)?,
+            schedule: schedule()?,
         })
     }
 
@@ -87,6 +94,7 @@ impl Config {
             oidc_issuer: oidc_issuer(entra_issuer(&secret(&client, "tenant-id").await?))?,
             api_client_id: secret(&client, "api-client-id").await?,
             openai: OpenAiConfig::new(secret(&client, "openai-api-key").await?)?,
+            schedule: schedule()?,
         })
     }
 }
@@ -105,6 +113,11 @@ impl OpenAiConfig {
             model: OPENAI_MODEL,
         })
     }
+}
+
+/// A deployment setting, so always an environment variable.
+fn schedule() -> Result<Schedule, ConfigError> {
+    Ok(required("EDITION_SCHEDULE")?.parse()?)
 }
 
 fn optional(name: &str) -> Option<String> {

@@ -175,6 +175,18 @@ pub async fn past_stories_before(
         .await
 }
 
+/// Gives up every edition still being made, returning how many there were.
+/// Their stories are only written on publish, so none are left behind.
+pub async fn fail_generating(conn: &mut AsyncPgConnection) -> QueryResult<usize> {
+    diesel::update(editions::table.filter(editions::status.eq(Status::Generating.key())))
+        .set((
+            editions::status.eq(Status::Failed.key()),
+            editions::finished_at.eq(now),
+        ))
+        .execute(conn)
+        .await
+}
+
 /// Gives the edition up, keeping no stories, so it can be tried again.
 pub async fn fail(conn: &mut AsyncPgConnection, edition_id: i64) -> QueryResult<()> {
     conn.transaction(async |conn| {

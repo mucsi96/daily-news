@@ -50,6 +50,29 @@ async fn generate(
     Ok(StatusCode::ACCEPTED)
 }
 
+/// Makes the edition for `date` and returns once it is published or failed.
+/// Does nothing when that day's edition is already being made or published.
+pub async fn run(date: Date, pool: &DbPool, openai: &OpenAi) -> Result<(), AppError> {
+    let mut conn = pool.get().await?;
+    let started = store::start(&mut conn, date).await?;
+    drop(conn);
+    if let Some(edition_id) = started {
+        make(edition_id, date, pool.clone(), openai.clone()).await;
+    }
+    Ok(())
+}
+
+/// Gives up the editions a stopped server left being made, so they can be
+/// made again. Only one server runs, so at startup none is really in progress.
+pub async fn fail_interrupted(pool: &DbPool) -> Result<(), AppError> {
+    let mut conn = pool.get().await?;
+    let failed = store::fail_generating(&mut conn).await?;
+    if failed > 0 {
+        tracing::warn!(failed, "editions left being made were marked failed");
+    }
+    Ok(())
+}
+
 /// Researches every region and the day's past at once, applies the paper's
 /// rules and stores the result. The edition is already marked as being made.
 async fn make(edition_id: i64, date: Date, pool: DbPool, openai: OpenAi) {
