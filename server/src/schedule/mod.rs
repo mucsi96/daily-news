@@ -23,8 +23,10 @@ const RECHECK: Duration = Duration::from_secs(60);
 /// schedule). Each decision is `plan::next_action`; this only gathers its
 /// inputs, sleeps and starts the edition.
 pub async fn run(schedule: Schedule, pool: DbPool, openai: OpenAi) {
-    // Starts the schedule made for one day, so a new day starts at zero.
-    let mut attempts = None;
+    // When the schedule started the edition of `tried_on`; a new day starts
+    // with none.
+    let mut tried_on = None;
+    let mut tried = Vec::new();
     loop {
         let now = match editions::now() {
             Ok(now) => now,
@@ -42,13 +44,13 @@ pub async fn run(schedule: Schedule, pool: DbPool, openai: OpenAi) {
                 continue;
             }
         };
-        let tried = match attempts {
-            Some((day, count)) if day == date => count,
-            _ => 0,
-        };
-        match plan::next_action(&now, schedule, today, tried) {
+        if tried_on != Some(date) {
+            tried_on = Some(date);
+            tried.clear();
+        }
+        match plan::next_action(&now, schedule, today, &tried) {
             Action::Start => {
-                attempts = Some((date, tried + 1));
+                tried.push(now.timestamp());
                 tracing::info!(%date, "the schedule starts today's edition");
                 if let Err(error) = generation::run(date, &pool, &openai).await {
                     tracing::error!(%error, %date, "the scheduled edition could not start");
