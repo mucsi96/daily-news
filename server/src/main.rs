@@ -3,8 +3,8 @@ use std::net::TcpStream;
 use std::process::ExitCode;
 use std::time::Duration;
 
-use daily_news_server::generation::OpenAi;
-use daily_news_server::{AppState, app, auth::Auth, config::Config, db};
+use daily_news_server::generation::{self, OpenAi};
+use daily_news_server::{AppState, app, auth::Auth, config::Config, db, schedule};
 use tokio::net::TcpListener;
 use tokio::signal::unix::{SignalKind, signal};
 use tower_http::trace::{DefaultMakeSpan, DefaultOnResponse, TraceLayer};
@@ -66,6 +66,11 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
     let auth = Auth::connect(&config.oidc_issuer, &config.api_client_id).await?;
 
     let openai = OpenAi::new(&config.openai)?;
+
+    // Any edition still being made was cut off when the last server stopped;
+    // failing it first lets the schedule catch up on it.
+    generation::fail_interrupted(&pool).await?;
+    tokio::spawn(schedule::run(config.schedule, pool.clone(), openai.clone()));
 
     let app = app(AppState { pool, auth, openai }).layer(
         TraceLayer::new_for_http()
