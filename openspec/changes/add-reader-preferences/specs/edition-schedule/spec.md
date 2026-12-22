@@ -52,7 +52,7 @@ reader's failure SHALL NOT affect another reader's edition.
 #### Scenario: All tries fail
 - **GIVEN** the edition failed at 05:00, 05:15 and 05:30
 - **WHEN** the owner opens the front page later that morning
-- **THEN** it says today's edition could not be printed and offers "Try again"
+- **THEN** it says "A mai számot nem sikerült kinyomtatni." and offers "Újrapróbálás"
 
 #### Scenario: Only the failed reader is retried
 - **GIVEN** at 05:00 the owner's edition failed and another reader's edition was published

@@ -24,6 +24,12 @@ See proposal.md for why. The current shape that this change cuts across:
   - The header is a three-column grid: tagline, nameplate, "Birmensdorf edition".
   - The client does not read the profile yet. The gateway serves `/oauth2/userinfo`
     (`{ email, additionalClaims: { name } }`), and `signIn` in `test/auth.ts` already stands in for it.
+- **Language.**
+  - Everything is English: `INSTRUCTIONS` in `prompts.rs` asks for "plain British English" and dates
+    like "on 16 December".
+  - The server's `Section::name` gives English names.
+  - `index.html` has `lang="en"`, and `dates.ts` formats with `en-GB`.
+  - UI copy is inline in the components, and `DESIGN.md` quotes it.
 - **Identity.**
   - Production tokens come from Entra ID.
   - The mock OIDC provider issues `sub` = the test user (`owner`, `reader`) but the same `oid` for
@@ -44,8 +50,67 @@ See proposal.md for why. The current shape that this change cuts across:
 - Free-text regions or topics, reordering sections, or per-region recency windows.
 - Changing who may start an edition by hand. It still needs `manageEditions`.
 - Sign-out or other profile menu items.
+- A language setting, translating earlier editions, or an i18n library. The paper is Hungarian only, so
+  strings stay inline where they are used.
+- Translating the prompts themselves. The instructions stay in English, which the model follows best,
+  and only ask for Hungarian output.
 
 ## Decisions
+
+### The paper is Hungarian: prompts ask for it, the frame is translated in place
+
+- **Prompts.** `INSTRUCTIONS` changes from British English to Hungarian:
+  - "You research and write Daily News … in plain, natural Hungarian";
+  - "Write every story in Hungarian, even when its sources are in another language";
+  - dates in Hungarian form, such as "december 16-án", never a weekday or "tegnap".
+
+  The length limits stay the same: 90/140 characters and 180 words. Hungarian words are longer and
+  fewer, so a story's printed length stays about the same. Step 1.2 checks this with the full-edition
+  page count.
+- **Names on the server.** `Section::name` returns Zürich, Svájc, Európa, Világ, Magyarország, Ukrajna and
+  "Ezen a napon". The topic names are Hungarian (below). Old editions get the new section names at read
+  time, because names are never stored.
+- **Client.**
+  - `index.html` gets `lang="hu"`. It drives `hyphens: auto` and screen readers' pronunciation.
+  - `dates.ts` formats with `hu-HU`: "2026. december 21., hétfő" and "2026. január 1.".
+  - Every string in `App.tsx`, `notices.tsx`, `FrontPage.tsx`, `EditionPage.tsx`, `Newspaper.tsx` and
+    `Story.tsx` is translated inline. These are the agreed texts:
+
+    | English | Hungarian |
+    | --- | --- |
+    | Stories worth waking up for | Hírek, amelyekért érdemes felkelni |
+    | Birmensdorf edition | Birmensdorfi kiadás |
+    | Setting the type… | Szedik a lapot… |
+    | No. N | N. szám |
+    | Good news only | Csak jó hírek |
+    | Print | Nyomtatás |
+    | Editions (nav) | Számok |
+    | Previous / Next edition | Előző szám / Következő szám |
+    | Sources | Források |
+    | On this day | Ezen a napon |
+    | Print today's edition / Try again | Mai szám elkészítése / Újrapróbálás |
+    | Today's edition is still at the printer. | A mai szám még a nyomdában van. |
+    | Today's edition could not be printed. | A mai számot nem sikerült kinyomtatni. |
+    | Today's edition could not be started. | A mai szám készítése nem indult el. |
+    | No edition has been printed yet. | Még nem jelent meg szám. |
+    | The latest edition could not be loaded. | A legfrissebb számot nem sikerült betölteni. |
+    | This edition could not be loaded. | Ezt a számot nem sikerült betölteni. |
+    | There is no edition for <date>. | Erre a napra nincs szám: <date> |
+    | Read the latest edition | A legfrissebb szám |
+    | There is no such page in this paper. | Ilyen oldal nincs a lapban. |
+    | Footer | Nyilvános forrásokból gyűjtötte és írta egy MI-modell. Minden cikk megnevezi a forrásait. / Készült: <date time> |
+
+    "Erre a napra nincs szám: <date>" avoids Hungarian case suffixes on a formatted date, which
+    depend on the number.
+  - The nameplate "Daily News" stays: it is the paper's name, not copy.
+- **Docs.**
+  - `DESIGN.md` quotes the Hungarian copy and `lang="hu"`.
+  - `openspec/config.yaml`'s project context says the paper is in Hungarian.
+  - `README.md` says the stories are written in Hungarian.
+
+Alternative considered: **an i18n library with message catalogues.** It has one language and no
+switcher, so it is YAGNI. Inline Hungarian strings keep each component readable, and the `ui` tests find
+elements by those same names.
 
 ### A reader is a row, keyed by the token's `sub`
 
@@ -127,9 +192,9 @@ The settings are columns on the reader. Each settings step adds its own migratio
 
 | Step | Migration | Adds |
 | --- | --- | --- |
-| 3.1 | `add_on_this_day_setting` | `on_this_day` |
-| 3.2 | `add_region_settings` | `regions` |
-| 3.3 | `add_topic_settings` | both topic arrays and their check |
+| 4.1 | `add_on_this_day_setting` | `on_this_day` |
+| 4.2 | `add_region_settings` | `regions` |
+| 4.3 | `add_topic_settings` | both topic arrays and their check |
 
 Every default is the whole paper, so existing readers keep today's edition. Taken together, the three
 migrations do this:
@@ -158,27 +223,29 @@ ALTER TABLE readers
 
 `readers/settings.rs` holds the lists and the parsing logic. It is pure.
 
-- **`TOPICS`.** A `const` array of `Topic { key, name }`, alphabetical by name. There are twenty entries:
-  - `animals` "Animals"
-  - `arts` "Arts & culture"
-  - `business` "Business & economy"
-  - `charity` "Charity & volunteering"
-  - `cities` "Cities & housing"
-  - `community` "Community"
-  - `construction` "Construction & architecture"
-  - `education` "Education"
-  - `energy` "Energy"
-  - `entertainment` "Entertainment"
-  - `environment` "Environment & nature"
-  - `food` "Food & drink"
-  - `health` "Health & medicine"
-  - `human_interest` "Human interest"
-  - `technology` "IT & technology"
-  - `science` "Science"
-  - `space` "Space"
-  - `sports` "Sports"
-  - `transportation` "Transportation"
-  - `travel` "Travel"
+- **`TOPICS`.** A `const` array of `Topic { key, name }`, in Hungarian alphabetical order. "Sz" sorts as
+  its own letter after "S", and "Ű" after "U". The order is written by hand, so neither side needs a
+  collation library. There are twenty entries:
+  - `animals` "Állatok"
+  - `health` "Egészség és orvoslás"
+  - `human_interest` "Emberi történetek"
+  - `energy` "Energia"
+  - `construction` "Építőipar és építészet"
+  - `food` "Étel és ital"
+  - `business` "Gazdaság és üzlet"
+  - `technology` "Informatika és technológia"
+  - `charity` "Jótékonyság és önkéntesség"
+  - `environment` "Környezet és természet"
+  - `transportation` "Közlekedés"
+  - `community` "Közösség"
+  - `arts` "Művészet és kultúra"
+  - `education` "Oktatás"
+  - `sports` "Sport"
+  - `entertainment` "Szórakozás"
+  - `science` "Tudomány"
+  - `travel` "Utazás"
+  - `space` "Űrkutatás"
+  - `cities` "Városok és lakhatás"
 
   The choice is based on the IPTC Media Topics top level and common news-app sections, keeping the
   ones a good-news paper uses. Crime, disaster, conflict, politics, religion and weather are left out.
@@ -240,10 +307,13 @@ ALTER TABLE readers
 
 - `prompts::region(region, date, &settings)` and `prompts::on_this_day(date, &settings)` append at
   most two sentences to the request's input:
-  - Preferred topics: "The reader especially enjoys stories about Sports and IT & technology: favour
-    them when they are as good as the others, but keep good stories on other topics too."
-  - Excluded topics: "The reader does not want stories mainly about Construction & architecture: avoid
-    them, and choose one only when nothing else fits."
+  - Preferred topics: "The reader especially enjoys stories about these topics: Sport and Informatika és
+    technológia. Favour them when they are as good as the others, but keep good stories on other topics
+    too."
+  - Excluded topics: "The reader does not want stories mainly about these topics: Építőipar és
+    építészet. Avoid them, and choose one only when nothing else fits."
+  - Topic names are given in Hungarian, as the reader sees them. The model understands them, and one
+    name per topic keeps the list in one place.
   - With every topic Neutral, nothing is appended, so the request is exactly today's.
 - The instructions constant does not change, so the shared rules stay one reviewed text.
 - The mock OpenAI already records each request, so `api` tests assert on the input text.
@@ -284,30 +354,31 @@ readers come and go, and they would all fire at 05:00 at once.
 ### Client
 
 - **Routing.** `App.tsx` gains `/settings`.
-- **Header.** A `ProfileMenu` sits in the header's right column under "Birmensdorf edition", hidden in
+- **Header.** A `ProfileMenu` sits in the header's right column under "Birmensdorfi kiadás", hidden in
   print (`print:hidden`, like the other controls).
 - **`profile/`.**
   - `useProfile()` is a TanStack query on `/oauth2/userinfo`, with `staleTime: Infinity`. The name is
     `additionalClaims.name`, else `email`.
   - The initials are the first letter of the first and last word.
   - `ProfileMenu` uses shadcn `DropdownMenu`. The trigger is a round button with the accessible name
-    "Profile menu" showing the initials. The content shows the name (`DropdownMenuLabel`) and a
-    "Settings" item rendered as a link to `/settings`.
+    "Profilmenü" showing the initials. The content shows the name (`DropdownMenuLabel`) and a
+    "Beállítások" item rendered as a link to `/settings`.
   - When the profile cannot be loaded, the button shows a generic person glyph and the menu still
-    offers "Settings".
+    offers "Beállítások".
 - **`settings/`.**
   - `useSettings()` is a query (`["settings"]`). `useSaveSettings()` is a mutation with
     `scope: { id: "settings" }`, so saves run in order.
   - Each change sets the query data optimistically, sends the full settings, and on error restores the
-    previous data and shows an error message. On success it announces "Saved".
-  - `SettingsPage` is a page titled "Settings", with a "Back to the paper" link to `/` and three
-    `fieldset`s with legends, styled as newspaper sections (rules, small caps legends, DESIGN.md
+    previous data and shows an error message. On success it announces "Mentve".
+  - `SettingsPage` is a page with the heading "Beállítások", a "Vissza az újsághoz" link to `/`, and
+    three `fieldset`s with legends, styled as newspaper sections (rules, small caps legends, DESIGN.md
     type):
-    - **"Regions":** shadcn `Checkbox` + `Label` per region. The last checked one is `disabled`.
-    - **"Topics":** one row per topic, a shadcn `RadioGroup` whose accessible name is the topic name,
-      with "Preferred", "Neutral" and "Excluded" radios. On wide screens the rows sit in two columns.
-    - **"On this day":** a shadcn `Switch` labelled "On this day".
-  - A `role="status"` line announces "Saved". A `role="alert"` says "Your change could not be saved."
+    - **"Régiók":** shadcn `Checkbox` + `Label` per region. The last checked one is `disabled`.
+    - **"Témák":** one row per topic, a shadcn `RadioGroup` whose accessible name is the topic name,
+      with "Előnyben", "Semleges" and "Kizárva" radios. On wide screens the rows sit in two columns.
+    - **"Ezen a napon":** a shadcn `Switch` labelled "Ezen a napon rovat".
+  - A `role="status"` line announces "Mentve". A `role="alert"` says "A módosítást nem sikerült
+    menteni."
 - **New shadcn components:** `dropdown-menu`, `checkbox`, `radio-group`, `switch` and `label`, themed
   by `design/shadcn-theme.css`. No hard-coded colours.
 
@@ -339,6 +410,15 @@ Following the `testing` skill:
 
 ## Risks / Trade-offs
 
+- **Hungarian's long compound words in justified columns.** Without hyphenation they leave wide gaps,
+  and a full edition could overflow four pages → `lang="hu"` turns on the browser's Hungarian
+  hyphenation. Step 1.2 reruns the four-page check with Hungarian text at maximum length, and tunes
+  print spacing if needed.
+- **The model's Hungarian may read like a translation**, or keep German place names untranslated → the
+  instructions ask for natural Hungarian. The owner reviews the first Hungarian editions in production
+  (step 5.1), and wording is adjusted in a prompt change if needed.
+- **Mixed-language archive.** Older editions are English inside a Hungarian frame → accepted. They are
+  history, and nothing is lost.
 - **OpenAI cost grows with each active reader** (up to eight web-search requests each per morning)
   → the 30-day activity rule stops editions for readers who stopped reading, and only enabled regions
   are researched. Sharing research between readers is a later optimisation.

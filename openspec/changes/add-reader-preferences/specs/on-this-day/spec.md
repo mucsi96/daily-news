@@ -5,7 +5,7 @@
 ### Requirement: Stories from the past are researched for the edition's day
 When an edition is made for a reader who has "On this day" on, the server SHALL research, in its own model
 request with web search, up to three interesting, funny or inspiring events that happened on the edition's
-month and day in an earlier year, written in English as structured output with the year of each event. When
+month and day in an earlier year, written in Hungarian as structured output with the year of each event. When
 the reader has "On this day" off, no such request SHALL be made and the edition SHALL have no "On this day"
 section.
 
@@ -16,7 +16,7 @@ section.
 #### Scenario: Stories shown with their year
 - **GIVEN** the model returns events from 1898 and 1968 for 21 December
 - **WHEN** the edition is published
-- **THEN** its "On this day" section shows both stories with their years, earliest first
+- **THEN** its "Ezen a napon" section shows both stories with their years, earliest first
 
 #### Scenario: On this day switched off
 - **GIVEN** a reader who switched "On this day" off
