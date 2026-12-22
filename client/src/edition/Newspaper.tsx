@@ -17,8 +17,8 @@ export function Newspaper({
     <>
       <p className="flex flex-wrap justify-between gap-x-6 border-y border-t-[3px] border-rule py-1 text-sm label">
         <time dateTime={edition.date}>{longDate(edition.date)}</time>
-        <span>No. {edition.number}</span>
-        <span>Good news only</span>
+        <span>{edition.number}. szám</span>
+        <span>Csak jó hírek</span>
       </p>
       <div className="flex items-center gap-4 border-b border-rule py-1 print:hidden">
         <EditionLinks
@@ -31,7 +31,7 @@ export function Newspaper({
           className="border-rule label shadow-none"
           onClick={() => window.print()}
         >
-          Print
+          Nyomtatás
         </Button>
       </div>
       {notice}
@@ -52,7 +52,7 @@ export function Newspaper({
         ))}
         {edition.onThisDay.length > 0 && (
           <Section
-            name="On this day"
+            name="Ezen a napon"
             className="border border-rule bg-popover px-4 pt-3"
           >
             <div className="newspaper-columns md:columns-2 lg:columns-3">
@@ -65,15 +65,14 @@ export function Newspaper({
       </main>
       <footer className="mt-4 border-t border-rule pt-2 text-sm text-muted-foreground italic">
         <p>
-          Researched from public sources and written by an AI model. Every story
-          links its sources.
+          Nyilvános forrásokból gyűjtötte és írta egy MI-modell. Minden cikk
+          megnevezi a forrásait.
         </p>
         <p>
-          Generated on{" "}
+          Készült:{" "}
           <time dateTime={edition.generatedAt}>
             {generatedAt(edition.generatedAt)}
           </time>
-          .
         </p>
       </footer>
     </>
@@ -114,21 +113,21 @@ function EditionLinks({
   previousDate: string | null
   nextDate: string | null
 }) {
-  // No neighbours, no landmark: only keep the Print button on the right.
+  // No neighbours, no landmark: only keep the print button on the right.
   if (!previousDate && !nextDate) return <span className="flex-1" />
   const link = "underline underline-offset-2 hover:decoration-2"
   return (
-    <nav aria-label="Editions" className="flex flex-1 justify-between text-sm">
+    <nav aria-label="Számok" className="flex flex-1 justify-between text-sm">
       {previousDate ? (
         <a href={`/editions/${previousDate}`} className={link}>
-          <span aria-hidden="true">← </span>Previous edition
+          <span aria-hidden="true">← </span>Előző szám
         </a>
       ) : (
         <span />
       )}
       {nextDate && (
         <a href={`/editions/${nextDate}`} className={link}>
-          Next edition<span aria-hidden="true"> →</span>
+          Következő szám<span aria-hidden="true"> →</span>
         </a>
       )}
     </nav>

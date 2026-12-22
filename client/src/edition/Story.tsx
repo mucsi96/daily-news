@@ -58,7 +58,7 @@ export function Story({
       </div>
       {story.sources.length > 0 && (
         <p className="mt-2 break-inside-avoid text-sm text-muted-foreground print:mt-1">
-          <span className="label">Sources</span>{" "}
+          <span className="label">Források</span>{" "}
           {story.sources.map((source, index) => (
             <span key={source.url}>
               {index > 0 && ", "}
@@ -79,7 +79,7 @@ export function Story({
   )
 }
 
-/** "(site; site)" after a sentence, linking the pages it cites. Print leaves it out: the "Sources" line names them. */
+/** "(site; site)" after a sentence, linking the pages it cites. Print leaves it out: the "Források" line names them. */
 function Citation({ links }: { links: CitedLink[] }) {
   return (
     <span className="text-muted-foreground print:hidden">

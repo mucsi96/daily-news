@@ -4,7 +4,7 @@ import { createEdition } from "../db.ts";
 import { expect, test } from "../fixtures.ts";
 import { failSection, modelSource, modelStory, scriptSection } from "../openai.ts";
 
-const onThisDay = (page: Page) => page.getByRole("region", { name: "On this day" });
+const onThisDay = (page: Page) => page.getByRole("region", { name: "Ezen a napon" });
 const story = (page: Page, headline: string | RegExp) => page.getByRole("article", { name: headline });
 
 /** The front page checks every 5 seconds while an edition is being made. */
@@ -16,7 +16,7 @@ const thisYear = Number(zurichDay().slice(0, 4));
 async function printTodaysEdition(page: Page): Promise<void> {
   await scriptSection("Zurich", { stories: [modelStory("Lake swimmers greet the winter sun")] });
   await page.goto("/");
-  await page.getByRole("button", { name: "Print today's edition" }).click();
+  await page.getByRole("button", { name: "Mai szám elkészítése" }).click();
   await expect(story(page, "Lake swimmers greet the winter sun")).toBeVisible(untilPrinted);
 }
 

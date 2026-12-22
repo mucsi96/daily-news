@@ -14,12 +14,12 @@ export function FrontPage() {
 
   if (isPending) return <SettingTheType />
   if (isError)
-    return <EditionNotice title="The latest edition could not be loaded." />
+    return <EditionNotice title="A legfrissebb számot nem sikerült betölteni." />
 
   const message = todayMessage(data.today)
   if (!data.edition)
     return (
-      <EditionNotice title={message ?? "No edition has been printed yet."}>
+      <EditionNotice title={message ?? "Még nem jelent meg szám."}>
         <StartToday today={data.today} />
       </EditionNotice>
     )
@@ -50,11 +50,11 @@ function StartToday({ today }: { today: Today }) {
         disabled={start.isPending}
         onClick={() => start.mutate(today.date)}
       >
-        {today.status === "failed" ? "Try again" : "Print today's edition"}
+        {today.status === "failed" ? "Újrapróbálás" : "Mai szám elkészítése"}
       </Button>
       {start.isError && (
         <span role="alert" className="mt-2 block italic">
-          Today's edition could not be started.
+          A mai szám készítése nem indult el.
         </span>
       )}
     </>

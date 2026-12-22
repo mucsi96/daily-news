@@ -12,13 +12,13 @@ export function App() {
     <div className="mx-auto max-w-[1280px] px-4 py-6 md:px-8 print:max-w-none print:p-0">
       <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
         <p className="text-sm text-muted-foreground italic">
-          Stories worth waking up for
+          Hírek, amelyekért érdemes felkelni
         </p>
         <h1 className="font-nameplate text-[clamp(2.75rem,7vw,5.5rem)] leading-none print:text-[4.5rem]">
           Daily News
         </h1>
         <p className="text-right text-sm text-muted-foreground italic">
-          Birmensdorf edition
+          Birmensdorfi kiadás
         </p>
       </header>
       {pathname === "/" ? (
@@ -26,7 +26,7 @@ export function App() {
       ) : date ? (
         <EditionPage date={date} />
       ) : (
-        <EditionNotice title="There is no such page in this paper." />
+        <EditionNotice title="Ilyen oldal nincs a lapban." />
       )}
     </div>
   )

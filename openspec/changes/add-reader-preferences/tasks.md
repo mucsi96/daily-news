@@ -13,7 +13,7 @@ change breaks, such as `createEdition` now needing a reader.
 
 ## 1. A Hungarian paper
 
-- [ ] 1.1 **Hungarian page frame.**
+- [x] 1.1 **Hungarian page frame.**
   - Set `lang="hu"` in `client/index.html`.
   - Format dates with `hu-HU` in `dates.ts`.
   - Translate every UI string in `App.tsx`, `notices.tsx`, `FrontPage.tsx`, `EditionPage.tsx`,

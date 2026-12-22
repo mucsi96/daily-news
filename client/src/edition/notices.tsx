@@ -5,7 +5,7 @@ import type { Today } from "./api"
 export function SettingTheType() {
   return (
     <p role="status" className="mt-12 text-center italic">
-      Setting the type…
+      Szedik a lapot…
     </p>
   )
 }
@@ -33,9 +33,9 @@ export function EditionNotice({
 export function todayMessage(today: Today): string | null {
   switch (today.status) {
     case "generating":
-      return "Today's edition is still at the printer."
+      return "A mai szám még a nyomdában van."
     case "failed":
-      return "Today's edition could not be printed."
+      return "A mai számot nem sikerült kinyomtatni."
     default:
       return null
   }

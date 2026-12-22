@@ -51,13 +51,13 @@ impl Section {
     fn name(self) -> &'static str {
         match self {
             Self::Birmensdorf => "Birmensdorf",
-            Self::Zurich => "Zurich",
-            Self::Switzerland => "Switzerland",
-            Self::Europe => "Europe",
-            Self::World => "World",
-            Self::Hungary => "Hungary",
-            Self::Ukraine => "Ukraine",
-            Self::OnThisDay => "On this day",
+            Self::Zurich => "Zürich",
+            Self::Switzerland => "Svájc",
+            Self::Europe => "Európa",
+            Self::World => "Világ",
+            Self::Hungary => "Magyarország",
+            Self::Ukraine => "Ukrajna",
+            Self::OnThisDay => "Ezen a napon",
         }
     }
 }
