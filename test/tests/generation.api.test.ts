@@ -96,15 +96,17 @@ describe("Research requests", () => {
     }
   });
 
-  test("Stories are in English", async () => {
+  test("Stories are in Hungarian", async () => {
     const today = zurichDay();
-    await scriptSection("Hungary", {
-      stories: [
-        modelStory("Budapest opens a rooftop garden", {
-          sources: [modelSource("https://hirek.example.hu/tetokert", { title: "Megnyílt a tetőkert" })],
-        }),
+    const story = modelStory("Kórus tölti meg a zürichi Fraumünstert", {
+      deck: "Kétszáz énekes lépett fel december 20-án az adventi hangversenyen.",
+      paragraphs: [
+        "A templomban egyetlen szabad hely sem maradt.",
+        "A kórus egy órán át énekelt, a közönség vastapssal köszönte meg.",
       ],
+      sources: [modelSource("https://www.tagesanzeiger.ch/chor-fraumuenster", { title: "Chor füllt das Fraumünster" })],
     });
+    await scriptSection("Zurich", { stories: [story] });
 
     await generate(today);
     await finished(today);
@@ -112,8 +114,17 @@ describe("Research requests", () => {
     const requests = await recordedRequests();
     expect(requests).toHaveLength(regions.length + 1);
     for (const request of requests) {
-      expect(request.instructions).toMatch(/\bin (plain )?(British )?English\b/);
+      expect(request.instructions).toMatch(/\bin (plain, )?(natural )?Hungarian\b/);
+      expect(request.instructions).not.toMatch(/English/);
     }
+    const response = await fetch(`${api}/editions/${today}`, { headers: { authorization: `Bearer ${token}` } });
+    // The edition's only story is its lead.
+    const edition = (await response.json()) as {
+      lead: { headline: string; deck: string | null; paragraphs: string[] } | null;
+    };
+    expect(edition.lead).toEqual(
+      expect.objectContaining({ headline: story.headline, deck: story.deck, paragraphs: story.paragraphs }),
+    );
   });
 
   test("Request names the calendar day", async () => {

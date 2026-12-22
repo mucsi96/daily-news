@@ -28,7 +28,7 @@ change breaks, such as `createEdition` now needing a reader.
     the `edition-schedule` "Interrupted edition". Add "Hungarian frame" and "Earlier English
     edition".
   - Verify: `npm test` passes, and `grep` finds none of the old English UI strings in `client/src`.
-- [ ] 1.2 **Stories written in Hungarian.**
+- [x] 1.2 **Stories written in Hungarian.**
   - Change `INSTRUCTIONS` in `prompts.rs` to ask for natural Hungarian, with Hungarian date forms.
   - Update the project context in `openspec/config.yaml` and `README.md`.
   - Test first: an `api` test "Stories are in Hungarian" checks that every recorded request asks for
