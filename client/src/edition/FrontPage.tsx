@@ -14,7 +14,9 @@ export function FrontPage() {
 
   if (isPending) return <SettingTheType />
   if (isError)
-    return <EditionNotice title="A legfrissebb számot nem sikerült betölteni." />
+    return (
+      <EditionNotice title="A legfrissebb számot nem sikerült betölteni." />
+    )
 
   const message = todayMessage(data.today)
   if (!data.edition)
