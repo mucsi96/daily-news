@@ -44,7 +44,8 @@ test("Print button", async ({ page }) => {
   await createEdition({ date: "2026-12-20", stories: [choir] });
 
   await page.goto("/editions/2026-12-20");
-  await page.getByRole("button", { name: "Nyomtatás" }).click();
+  await page.getByRole("button", { name: "Profilmenü" }).click();
+  await page.getByRole("menuitem", { name: "Nyomtatás" }).click();
 
   await expect
     .poll(() => page.evaluate(() => (window as Window & { printCalls?: number }).printCalls))
@@ -55,14 +56,12 @@ test("Controls hidden in print", async ({ page }) => {
   await createThreeEditions();
 
   await page.goto("/editions/2026-12-20");
-  await expect(page.getByRole("button", { name: "Nyomtatás" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Profilmenü" })).toBeVisible();
   await page.emulateMedia({ media: "print" });
 
   await expect(page.getByRole("heading", { level: 1, name: "Daily News" })).toBeVisible();
   await expect(story(page, choir.headline)).toBeVisible();
   await expect(story(page, choir.headline).getByRole("link", { name: "Limmattaler Zeitung" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Nyomtatás" })).toBeHidden();
   await expect(page.getByRole("link", { name: "Előző szám" })).toBeHidden();
   await expect(page.getByRole("link", { name: "Következő szám" })).toBeHidden();
   await expect(page.getByRole("button", { name: "Profilmenü" })).toBeHidden();

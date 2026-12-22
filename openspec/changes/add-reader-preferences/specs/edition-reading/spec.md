@@ -10,7 +10,7 @@ page.
 
 #### Scenario: Hungarian frame
 - **WHEN** the owner opens an edition
-- **THEN** the page's language is Hungarian, and it shows "Daily News", "Csak jó hírek", a "Nyomtatás" button and a "Források" line under each story
+- **THEN** the page's language is Hungarian, and it shows "Daily News", a "Nyomtatás" item in the profile menu and a "Források" line under each story
 
 #### Scenario: Earlier English edition
 - **GIVEN** an edition whose stories were written in English

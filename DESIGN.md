@@ -59,11 +59,10 @@ nameplate "Daily News" stays as it is, because it is the paper's name.
 
 From top to bottom:
 
-1. **Ears and nameplate.** The nameplate "Daily News" is centred in blackletter. A small "ear" sits
-   on each side, for example the motto ("Hírek, amelyekért érdemes felkelni") on the left and
-   "Birmensdorfi kiadás" on the right.
+1. **Nameplate.** The nameplate "Daily News" is centred in blackletter, with the profile menu on the
+   right. The profile menu holds the settings and, while an edition is shown, "Nyomtatás".
 2. **Folio line** between a thick and a thin rule (a "double rule"): the date and weekday
-   ("2026. december 21., hétfő"), the edition number ("42. szám"), and "Csak jó hírek".
+   ("2026. december 21., hétfő") and the edition number ("42. szám").
 3. **Lead story** across the first columns, with the largest headline, a one-line deck (subheading)
    in italic, and a drop cap on the first paragraph.
 4. **Sections** in this order: Birmensdorf, Zürich, Svájc, Európa, Világ, Magyarország, Ukrajna. Each starts
