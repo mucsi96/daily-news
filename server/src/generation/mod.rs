@@ -121,8 +121,8 @@ async fn finish(
 ) -> Result<(), AppError> {
     let mut conn = pool.get().await?;
     let history = History {
-        regional_sources: store::regional_sources_before(&mut conn, date).await?,
-        past_stories: store::past_stories_before(&mut conn, date).await?,
+        regional_sources: store::regional_sources_before(&mut conn, reader_id, date).await?,
+        past_stories: store::past_stories_before(&mut conn, reader_id, date).await?,
     };
     drop(conn);
     let outcome = selection::select(date, research, &history);

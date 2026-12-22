@@ -151,14 +151,17 @@ pub async fn publish(
     .await
 }
 
-/// Source addresses of the regional stories published in the 30 days before
-/// `date`, which the edition for `date` must not tell again.
+/// Source addresses of the regional stories published in the reader's
+/// editions of the 30 days before `date`, which the reader's edition for
+/// `date` must not tell again.
 pub async fn regional_sources_before(
     conn: &mut AsyncPgConnection,
+    reader_id: i64,
     date: Date,
 ) -> QueryResult<Vec<String>> {
     story_sources::table
         .inner_join(stories::table.inner_join(editions::table))
+        .filter(editions::reader_id.eq(reader_id))
         .filter(editions::status.eq(Status::Published.key()))
         .filter(editions::date.ge(date.saturating_sub(30.days())))
         .filter(editions::date.lt(date))
@@ -169,13 +172,16 @@ pub async fn regional_sources_before(
 }
 
 /// The year and each source address of the "On this day" stories published
-/// before `date`, which the edition for `date` must not tell again.
+/// in the reader's editions before `date`, which the reader's edition for
+/// `date` must not tell again.
 pub async fn past_stories_before(
     conn: &mut AsyncPgConnection,
+    reader_id: i64,
     date: Date,
 ) -> QueryResult<Vec<(i32, String)>> {
     story_sources::table
         .inner_join(stories::table.inner_join(editions::table))
+        .filter(editions::reader_id.eq(reader_id))
         .filter(editions::status.eq(Status::Published.key()))
         .filter(editions::date.lt(date))
         .filter(stories::section.eq(Section::OnThisDay.key()))
