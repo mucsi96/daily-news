@@ -1,11 +1,15 @@
 import type { Page } from "@playwright/test";
 import { signIn, signOut } from "../auth.ts";
+import { zurichDay } from "../dates.ts";
 import { createEdition, createReader } from "../db.ts";
 import { expect, test } from "../fixtures.ts";
 import { whileServerStopped } from "../pod.ts";
 
 const profileMenu = (page: Page) => page.getByRole("button", { name: "Profilmenü" });
 const onThisDaySwitch = (page: Page) => page.getByRole("switch", { name: "Ezen a napon rovat" });
+const regionsGroup = (page: Page) => page.getByRole("group", { name: "Régiók" });
+const regionBox = (page: Page, name: string) => regionsGroup(page).getByRole("checkbox", { name });
+const regionNames = ["Birmensdorf", "Zürich", "Svájc", "Európa", "Világ", "Magyarország", "Ukrajna"];
 
 test("Open settings from the profile menu", async ({ page }) => {
   await page.goto("/");
@@ -29,6 +33,57 @@ test("Settings page leads back to the paper", async ({ page }) => {
   await expect(page.getByText("2026. december 21., hétfő")).toBeVisible();
 });
 
+test("Default settings", async ({ page }) => {
+  await page.goto("/settings");
+
+  await expect(regionsGroup(page).getByRole("checkbox")).toHaveCount(regionNames.length);
+  for (const [index, name] of regionNames.entries()) {
+    await expect(regionsGroup(page).getByRole("checkbox").nth(index)).toHaveAccessibleName(name);
+    await expect(regionBox(page, name)).toBeChecked();
+  }
+  await expect(onThisDaySwitch(page)).toBeChecked();
+});
+
+test("Leave out a region", async ({ page }) => {
+  await page.goto("/settings");
+
+  await regionBox(page, "Ukrajna").click();
+  await expect(page.getByRole("status")).toHaveText("Mentve");
+  await page.reload();
+
+  await expect(regionBox(page, "Ukrajna")).not.toBeChecked();
+  for (const name of regionNames.filter((name) => name !== "Ukrajna")) {
+    await expect(regionBox(page, name)).toBeChecked();
+  }
+});
+
+test("The last region stays on", async ({ page }) => {
+  await createReader({ subject: "owner", regions: ["Zurich"] });
+
+  await page.goto("/settings");
+
+  await expect(regionBox(page, "Zürich")).toBeChecked();
+  await expect(regionBox(page, "Zürich")).toBeDisabled();
+  await expect(regionBox(page, "Ukrajna")).toBeEnabled();
+});
+
+test("Change after publishing", async ({ page }) => {
+  await createEdition({
+    date: zurichDay(),
+    stories: [
+      { section: "Zurich", headline: "Lake swimmers greet the winter sun", lead: true },
+      { section: "Ukraine", headline: "Kyiv choir tours the country" },
+    ],
+  });
+
+  await page.goto("/settings");
+  await regionBox(page, "Ukrajna").click();
+  await expect(page.getByRole("status")).toHaveText("Mentve");
+  await page.getByRole("link", { name: "Vissza az újsághoz" }).click();
+
+  await expect(page.getByRole("region", { name: "Ukrajna" })).toBeVisible();
+});
+
 test("Switch off On this day", async ({ page }) => {
   await page.goto("/settings");
   await expect(onThisDaySwitch(page)).toBeChecked();
@@ -43,20 +98,20 @@ test("Switch off On this day", async ({ page }) => {
 test("Change is saved", async ({ page }) => {
   await page.goto("/settings");
 
-  await onThisDaySwitch(page).click();
+  await regionBox(page, "Svájc").click();
 
   await expect(page.getByRole("status")).toHaveText("Mentve");
 });
 
 test("Saving fails", async ({ page }) => {
   await page.goto("/settings");
-  await expect(onThisDaySwitch(page)).toBeChecked();
+  await expect(regionBox(page, "Ukrajna")).toBeChecked();
 
   await whileServerStopped(async () => {
-    await onThisDaySwitch(page).click();
+    await regionBox(page, "Ukrajna").click();
 
     await expect(page.getByRole("alert")).toHaveText("A módosítást nem sikerült menteni.");
-    await expect(onThisDaySwitch(page)).toBeChecked();
+    await expect(regionBox(page, "Ukrajna")).toBeChecked();
   });
 });
 

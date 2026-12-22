@@ -1,8 +1,9 @@
 import { useId, type ReactNode } from "react"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { SettingTheType } from "@/edition/notices"
-import { useSaveSettings, useSettings } from "./api"
+import { type Region, useSaveSettings, useSettings } from "./api"
 
 /** The reader's settings, at /settings. Each change is saved as soon as it is made. */
 export function SettingsPage() {
@@ -29,6 +30,12 @@ export function SettingsPage() {
         </p>
       ) : (
         <>
+          <Fieldset legend="Régiók">
+            <Regions
+              regions={settings.regions}
+              onChange={(regions) => save.mutate({ ...settings, regions })}
+            />
+          </Fieldset>
           <Fieldset legend="Ezen a napon">
             <div className="flex items-center gap-3">
               <Switch
@@ -54,6 +61,46 @@ export function SettingsPage() {
         </>
       )}
     </main>
+  )
+}
+
+/** A checkbox per region. The last one checked can't be unchecked. */
+function Regions({
+  regions,
+  onChange,
+}: {
+  regions: Region[]
+  onChange: (regions: Region[]) => void
+}) {
+  const id = useId()
+  const onCount = regions.filter((region) => region.on).length
+  return (
+    <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+      {regions.map((region) => (
+        <li key={region.key} className="flex items-center gap-3">
+          <Checkbox
+            id={`${id}-${region.key}`}
+            checked={region.on}
+            disabled={region.on && onCount === 1}
+            onCheckedChange={(checked) =>
+              onChange(
+                regions.map((other) =>
+                  other.key === region.key
+                    ? { ...other, on: checked === true }
+                    : other
+                )
+              )
+            }
+          />
+          <Label
+            htmlFor={`${id}-${region.key}`}
+            className="text-base font-normal"
+          >
+            {region.name}
+          </Label>
+        </li>
+      ))}
+    </ul>
   )
 }
 

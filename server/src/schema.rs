@@ -19,6 +19,7 @@ pub mod daily_news {
             subject -> Nullable<Text>,
             last_seen_at -> Timestamptz,
             on_this_day -> Bool,
+            regions -> Array<Nullable<Text>>,
         }
     }
 

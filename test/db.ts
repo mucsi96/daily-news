@@ -4,7 +4,7 @@ import pg from "pg";
 import { resetIdentity } from "./auth.ts";
 import { resetOpenAi } from "./openai.ts";
 import { pod } from "./pod.ts";
-import { type Section, sectionKeys } from "./sections.ts";
+import { type Region, type Section, regions as allRegions, sectionKeys } from "./sections.ts";
 
 const pool = new pg.Pool({
   host: "localhost",
@@ -63,16 +63,18 @@ export type Reader = { id: string };
  */
 export async function createReader({
   subject,
+  regions = allRegions,
   onThisDay = true,
 }: {
   subject: string | null;
+  regions?: Region[];
   onThisDay?: boolean;
 }): Promise<Reader> {
   const {
     rows: [reader],
   } = await pool.query<Reader>(
-    "INSERT INTO daily_news.readers (subject, on_this_day) VALUES ($1, $2) RETURNING id",
-    [subject, onThisDay],
+    "INSERT INTO daily_news.readers (subject, regions, on_this_day) VALUES ($1, $2, $3) RETURNING id",
+    [subject, regions.map((region) => sectionKeys[region]), onThisDay],
   );
   return reader;
 }

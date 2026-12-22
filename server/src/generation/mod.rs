@@ -19,7 +19,7 @@ pub use openai::OpenAi;
 
 use crate::AppState;
 use crate::db::{DbConn, DbPool};
-use crate::editions::{self, REGIONS, Section};
+use crate::editions::{self, Section};
 use crate::error::AppError;
 use crate::extract::Path;
 use crate::readers::{self, Manager, Settings};
@@ -89,7 +89,7 @@ pub async fn fail_interrupted(pool: &DbPool) -> Result<(), AppError> {
     Ok(())
 }
 
-/// Researches every region, and the day's past when the reader has it on, at
+/// Researches the reader's regions, and the day's past when the reader has it on, at
 /// once, applies the paper's rules and stores the result. The edition is
 /// already marked as being made, with `settings` as they were when it started.
 async fn make(
@@ -100,9 +100,10 @@ async fn make(
     pool: DbPool,
     openai: OpenAi,
 ) {
-    let prompts = REGIONS
-        .map(|region| prompts::region(region, date))
-        .into_iter()
+    let prompts = settings
+        .regions
+        .iter()
+        .map(|&region| prompts::region(region, date))
         .chain(settings.on_this_day.then(|| prompts::on_this_day(date)));
     let requests = prompts.map(|prompt| {
         let openai = &openai;

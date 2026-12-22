@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { getAccessToken, getAccessTokenWithoutRoles } from "../auth.ts";
 import { pod } from "../pod.ts";
+import { regions, sectionKeys } from "../sections.ts";
 
 const settings = `${pod.baseUrl}/api/settings`;
 let token: string;
@@ -8,6 +9,18 @@ let token: string;
 beforeAll(async () => {
   token = await getAccessToken();
 });
+
+/** The settings a new reader starts with, as the API answers them. */
+const defaults = {
+  regions: regions.map((region) => expect.objectContaining({ key: sectionKeys[region], on: true })),
+  onThisDay: true,
+};
+
+/** A valid change: Ukraine left out, "On this day" switched off. */
+const change = {
+  regions: regions.filter((region) => region !== "Ukraine").map((region) => sectionKeys[region]),
+  onThisDay: false,
+};
 
 function headers(authorization: string | null): Record<string, string> {
   return authorization ? { authorization } : {};
@@ -30,38 +43,57 @@ function save(body: unknown, authorization: string | null = `Bearer ${token}`): 
 describe("Settings need a reader's sign-in", () => {
   test("without a token", async () => {
     const reading = await read(null);
-    const saving = await save({ onThisDay: false }, null);
+    const saving = await save(change, null);
 
     expect(reading.status).toBe(401);
     expect(saving.status).toBe(401);
     expect(await saving.json()).toEqual({ error: "Unauthorized" });
-    expect(await (await read()).json()).toEqual({ onThisDay: true });
+    expect(await (await read()).json()).toEqual(defaults);
   });
 
   test("with an invalid token", async () => {
-    const saving = await save({ onThisDay: false }, "Bearer not-a-token");
+    const saving = await save(change, "Bearer not-a-token");
 
     expect(saving.status).toBe(401);
-    expect(await (await read()).json()).toEqual({ onThisDay: true });
+    expect(await (await read()).json()).toEqual(defaults);
   });
 
   test("without the readEditions role", async () => {
     const withoutRoles = `Bearer ${await getAccessTokenWithoutRoles()}`;
 
     const reading = await read(withoutRoles);
-    const saving = await save({ onThisDay: false }, withoutRoles);
+    const saving = await save(change, withoutRoles);
 
     expect(reading.status).toBe(403);
     expect(saving.status).toBe(403);
     expect(await saving.json()).toEqual({ error: "Forbidden" });
-    expect(await (await read()).json()).toEqual({ onThisDay: true });
+    expect(await (await read()).json()).toEqual(defaults);
   });
 });
 
-test.each([{}, { onThisDay: "no" }, null])("a body that is not settings is refused (%j)", async (body) => {
+test.each([
+  {},
+  { ...change, onThisDay: "no" },
+  { onThisDay: false },
+  null,
+])("a body that is not settings is refused (%j)", async (body) => {
   const saving = await save(body);
 
   expect(saving.status).toBe(400);
   expect(await saving.json()).toEqual({ error: "Bad request" });
-  expect(await (await read()).json()).toEqual({ onThisDay: true });
+  expect(await (await read()).json()).toEqual(defaults);
+});
+
+describe("Invalid settings are refused", () => {
+  test.each([
+    ["no region", []],
+    ["an unknown region", ["zurich", "mars"]],
+    ["a section that is not a region", ["zurich", "on_this_day"]],
+  ])("%s", async (_case, regionKeys) => {
+    const saving = await save({ ...change, regions: regionKeys });
+
+    expect(saving.status).toBe(400);
+    expect(await saving.json()).toEqual({ error: "Bad request" });
+    expect(await (await read()).json()).toEqual(defaults);
+  });
 });

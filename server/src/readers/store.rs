@@ -7,7 +7,7 @@ use diesel_async::{AsyncConnection, AsyncPgConnection, RunQueryDsl};
 use jiff::Timestamp;
 use jiff::civil::Date;
 
-use super::Settings;
+use super::settings::{Settings, SettingsBody};
 use crate::editions::Status;
 use crate::schema::daily_news::{editions, readers};
 
@@ -59,10 +59,10 @@ pub async fn register(
 pub async fn settings(conn: &mut AsyncPgConnection, reader_id: i64) -> QueryResult<Settings> {
     readers::table
         .find(reader_id)
-        .select(readers::on_this_day)
+        .select((readers::regions, readers::on_this_day))
         .get_result(conn)
         .await
-        .map(|on_this_day| Settings { on_this_day })
+        .and_then(stored)
 }
 
 /// Replaces the reader's settings and returns them as stored.
@@ -71,12 +71,29 @@ pub async fn save_settings(
     reader_id: i64,
     settings: &Settings,
 ) -> QueryResult<Settings> {
+    let regions: Vec<Option<&str>> = settings
+        .regions
+        .iter()
+        .map(|region| Some(region.key()))
+        .collect();
     diesel::update(readers::table.find(reader_id))
-        .set(readers::on_this_day.eq(settings.on_this_day))
-        .returning(readers::on_this_day)
+        .set((
+            readers::regions.eq(regions),
+            readers::on_this_day.eq(settings.on_this_day),
+        ))
+        .returning((readers::regions, readers::on_this_day))
         .get_result(conn)
         .await
-        .map(|on_this_day| Settings { on_this_day })
+        .and_then(stored)
+}
+
+/// Settings as a row holds them, which were checked before they were saved.
+fn stored((regions, on_this_day): (Vec<Option<String>>, bool)) -> QueryResult<Settings> {
+    Settings::try_from(SettingsBody {
+        regions: regions.into_iter().flatten().collect(),
+        on_this_day,
+    })
+    .map_err(|error| diesel::result::Error::DeserializationError(error.into()))
 }
 
 /// Every claimed reader with when they last used the paper and the state of

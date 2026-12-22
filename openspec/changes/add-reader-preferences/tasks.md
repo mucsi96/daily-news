@@ -109,7 +109,7 @@ change breaks, such as `createEdition` now needing a reader.
     - `api`: "Settings need a reader's sign-in" and "On this day switched off" (no `on_this_day`
       request recorded; the edition has no "Ezen a napon" section).
   - Verify: "Controls hidden in print" also covers "Profilmenü" not being visible in print.
-- [ ] 4.2 **Regions.**
+- [x] 4.2 **Regions.**
   - Add the `add_region_settings` migration.
   - Add `regions` to the settings API and to the `Settings` parsing. The parsing (`try_from`: unknown
     or missing region, duplicates, section order) is a complex utility, so test it first with

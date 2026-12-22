@@ -229,6 +229,26 @@ describe("Research requests", () => {
     expect(request.input).toContain(`before ${year}`);
   });
 
+  test("Only the reader's regions", async () => {
+    const today = zurichDay();
+    await createReader({ subject: "owner", regions: ["Zurich", "Hungary"] });
+    await scriptSection("Zurich", { stories: [modelStory("Lake swimmers greet the winter sun", { rating: 5 })] });
+    await scriptSection("Hungary", { stories: [modelStory("Budapest opens a rooftop garden")] });
+    await scriptSection("Ukraine", { stories: [modelStory("Kyiv choir tours the country")] });
+
+    await generate(today);
+    await finished(today);
+
+    const sections = (await recordedRequests()).map((request) => request.metadata.section);
+    expect(sections.filter((section) => section !== "on_this_day").sort()).toEqual(["hungary", "zurich"]);
+    const response = await fetch(`${api}/editions/${today}`, { headers: { authorization: `Bearer ${token}` } });
+    const edition = (await response.json()) as { lead: { headline: string } | null; sections: { name: string }[] };
+    expect([edition.lead?.headline, ...edition.sections.map((section) => section.name)]).toEqual([
+      "Lake swimmers greet the winter sun",
+      "Magyarország",
+    ]);
+  });
+
   test("On this day switched off", async () => {
     const today = zurichDay();
     await createReader({ subject: "owner", onThisDay: false });
