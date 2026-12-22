@@ -48,7 +48,8 @@ impl Section {
         }
     }
 
-    fn name(self) -> &'static str {
+    /// How the page names it.
+    pub fn name(self) -> &'static str {
         match self {
             Self::Birmensdorf => "Birmensdorf",
             Self::Zurich => "Zürich",

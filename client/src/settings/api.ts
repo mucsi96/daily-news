@@ -1,10 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { getJson, putJson } from "@/http"
 
+/** A region of the paper, and whether the reader's editions research it. */
+export type Region = { key: string; name: string; on: boolean }
+
 /** What the reader chose for their editions. */
 export type Settings = {
+  /** Every region, in section order. */
+  regions: Region[]
   /** Whether their editions have the "On this day" column. */
   onThisDay: boolean
+}
+
+/** The settings as the server takes them: only the keys of the regions that are on. */
+function body({ regions, onThisDay }: Settings) {
+  return {
+    regions: regions.filter((region) => region.on).map((region) => region.key),
+    onThisDay,
+  }
 }
 
 const path = "/api/settings"
@@ -23,7 +36,7 @@ export function useSaveSettings() {
   const queryClient = useQueryClient()
   return useMutation({
     scope: { id: "settings" },
-    mutationFn: (settings: Settings) => putJson<Settings>(path, settings),
+    mutationFn: (settings: Settings) => putJson<Settings>(path, body(settings)),
     onMutate: async (settings) => {
       await queryClient.cancelQueries({ queryKey })
       const previous = queryClient.getQueryData<Settings>(queryKey)
