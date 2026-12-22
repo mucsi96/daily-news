@@ -44,7 +44,7 @@ test("Print button", async ({ page }) => {
   await createEdition({ date: "2026-12-20", stories: [choir] });
 
   await page.goto("/editions/2026-12-20");
-  await page.getByRole("button", { name: "Print" }).click();
+  await page.getByRole("button", { name: "Nyomtatás" }).click();
 
   await expect
     .poll(() => page.evaluate(() => (window as Window & { printCalls?: number }).printCalls))
@@ -55,15 +55,15 @@ test("Controls hidden in print", async ({ page }) => {
   await createThreeEditions();
 
   await page.goto("/editions/2026-12-20");
-  await expect(page.getByRole("button", { name: "Print" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Nyomtatás" })).toBeVisible();
   await page.emulateMedia({ media: "print" });
 
   await expect(page.getByRole("heading", { level: 1, name: "Daily News" })).toBeVisible();
   await expect(story(page, choir.headline)).toBeVisible();
   await expect(story(page, choir.headline).getByRole("link", { name: "Limmattaler Zeitung" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Print" })).toBeHidden();
-  await expect(page.getByRole("link", { name: "Previous edition" })).toBeHidden();
-  await expect(page.getByRole("link", { name: "Next edition" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Nyomtatás" })).toBeHidden();
+  await expect(page.getByRole("link", { name: "Előző szám" })).toBeHidden();
+  await expect(page.getByRole("link", { name: "Következő szám" })).toBeHidden();
 });
 
 test("Today's notice hidden in print", async ({ page }) => {
@@ -72,7 +72,7 @@ test("Today's notice hidden in print", async ({ page }) => {
   await createEdition({ date: today, status: "failed" });
 
   await page.goto("/");
-  await expect(page.getByRole("status")).toHaveText("Today's edition could not be printed.");
+  await expect(page.getByRole("status")).toHaveText("A mai számot nem sikerült kinyomtatni.");
   await page.emulateMedia({ media: "print" });
 
   await expect(page.getByRole("status")).toBeHidden();
@@ -92,12 +92,12 @@ test("Printed colors", async ({ page }) => {
   await expect(birmensdorf.getByRole("heading", { name: "Birmensdorf" })).toHaveCSS("border-bottom-color", black);
   await expect(story(page, choir.headline).getByRole("heading")).toHaveCSS("color", black);
   await expect(story(page, choir.headline).getByText(choir.paragraphs![0])).toHaveCSS("color", black);
-  await expect(story(page, choir.headline).getByText("Sources", { exact: true })).toHaveCSS("color", black);
+  await expect(story(page, choir.headline).getByText("Források", { exact: true })).toHaveCSS("color", black);
   await expect(story(page, choir.headline).getByRole("link", { name: "Limmattaler Zeitung" })).toHaveCSS(
     "color",
     black,
   );
-  const onThisDay = region(page, "On this day");
+  const onThisDay = region(page, "Ezen a napon");
   await expect(onThisDay).toHaveCSS("background-color", /rgba\(0, 0, 0, 0\)|rgb\(255, 255, 255\)/);
   await expect(onThisDay).toHaveCSS("border-top-color", black);
 });
@@ -181,6 +181,7 @@ test("Inline citations are not printed", async ({ page }) => {
   const pdf = await page.pdf({ preferCSSPageSize: true });
 
   const { text } = await new PDFParse({ data: pdf }).getText();
-  expect(text.replace(/\s+/g, " ")).toContain(cited);
+  // Hungarian hyphenation may break a word at the end of a line ("Sun- day").
+  expect(text.replace(/-\s+/g, "").replace(/\s+/g, " ")).toContain(cited);
   expect(text).not.toContain("birmensdorfer.ch");
 });

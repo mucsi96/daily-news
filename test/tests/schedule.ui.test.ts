@@ -9,6 +9,6 @@ test("Interrupted edition", async ({ page }) => {
   await restartServer();
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { name: "Today's edition could not be printed." })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "A mai számot nem sikerült kinyomtatni." })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Újrapróbálás" })).toBeVisible();
 });

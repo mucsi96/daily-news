@@ -10,13 +10,13 @@ export function EditionPage({ date }: { date: string }) {
   if (isPending) return <SettingTheType />
   if (error instanceof ApiError && error.status === 404)
     return (
-      <EditionNotice title={`There is no edition for ${shortDate(date)}.`}>
+      <EditionNotice title={`Erre a napra nincs szám: ${shortDate(date)}`}>
         <a href="/" className="underline underline-offset-2 hover:decoration-2">
-          Read the latest edition
+          A legfrissebb szám
         </a>
       </EditionNotice>
     )
   if (isError)
-    return <EditionNotice title="This edition could not be loaded." />
+    return <EditionNotice title="Ezt a számot nem sikerült betölteni." />
   return <Newspaper edition={data} />
 }

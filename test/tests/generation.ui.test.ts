@@ -14,8 +14,8 @@ import {
 } from "../openai.ts";
 
 const story = (page: Page, headline: string) => page.getByRole("article", { name: headline });
-const printTodaysEdition = (page: Page) => page.getByRole("button", { name: "Print today's edition" });
-const tryAgain = (page: Page) => page.getByRole("button", { name: "Try again" });
+const printTodaysEdition = (page: Page) => page.getByRole("button", { name: "Mai szám elkészítése" });
+const tryAgain = (page: Page) => page.getByRole("button", { name: "Újrapróbálás" });
 
 /** The front page checks every 5 seconds while an edition is being made. */
 const untilPrinted = { timeout: 15_000 };
@@ -29,11 +29,11 @@ test("Start the first edition", async ({ page }) => {
   await page.goto("/");
   await printTodaysEdition(page).click();
 
-  await expect(page.getByRole("heading", { name: "Today's edition is still at the printer." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "A mai szám még a nyomdában van." })).toBeVisible();
   await releaseAnswers();
   await expect(story(page, "Village choir fills the church")).toBeVisible(untilPrinted);
-  await expect(page.getByText("No. 1", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Print today's edition" })).toHaveCount(0);
+  await expect(page.getByText("1. szám", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mai szám elkészítése" })).toHaveCount(0);
 });
 
 test("Start today's edition next to yesterday's", async ({ page }) => {
@@ -45,7 +45,7 @@ test("Start today's edition next to yesterday's", async ({ page }) => {
   await printTodaysEdition(page).click();
 
   await expect(story(page, "Lake swimmers greet the winter sun")).toBeVisible(untilPrinted);
-  await expect(page.getByText("No. 2", { exact: true })).toBeVisible();
+  await expect(page.getByText("2. szám", { exact: true })).toBeVisible();
 });
 
 test("Try again after a failure", async ({ page }) => {
@@ -229,8 +229,8 @@ test("Highest rated story leads", async ({ page }) => {
   await printTodaysEdition(page).click();
 
   await expect(page.getByRole("article").first()).toHaveAccessibleName("Budapest opens a rooftop garden", untilPrinted);
-  await expect(page.getByRole("region", { name: "Hungary" })).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Ukraine" }).getByRole("article")).toHaveAccessibleName(
+  await expect(page.getByRole("region", { name: "Magyarország" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Ukrajna" }).getByRole("article")).toHaveAccessibleName(
     "Kyiv students build a solar bus stop",
   );
 });
@@ -243,7 +243,7 @@ test("One region fails", async ({ page }) => {
   await printTodaysEdition(page).click();
 
   await expect(story(page, "Lake swimmers greet the winter sun")).toBeVisible(untilPrinted);
-  await expect(page.getByRole("region", { name: "Ukraine" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Ukrajna" })).toHaveCount(0);
   const ukraine = (await recordedRequests()).filter((request) => request.metadata.section === "ukraine");
   expect(ukraine).toHaveLength(2);
 });
@@ -263,6 +263,6 @@ test("Nothing usable", async ({ page }) => {
   await page.goto("/");
   await printTodaysEdition(page).click();
 
-  await expect(page.getByRole("heading", { name: "Today's edition could not be printed." })).toBeVisible(untilPrinted);
+  await expect(page.getByRole("heading", { name: "A mai számot nem sikerült kinyomtatni." })).toBeVisible(untilPrinted);
   await expect(tryAgain(page)).toBeVisible();
 });

@@ -52,24 +52,28 @@ The UI is built with shadcn/ui. Its theme variables are mapped onto the newsprin
 generated theme variables in the app's `tailwindCssFile` with that file's contents (or `@import` it).
 There are few controls: the newspaper is for reading, not for operating.
 
+The paper is in Hungarian: every label, link, button and notice, with Hungarian dates. Only the
+nameplate "Daily News" stays as it is, because it is the paper's name.
+
 ## Page anatomy
 
 From top to bottom:
 
 1. **Ears and nameplate.** The nameplate "Daily News" is centred in blackletter. A small "ear" sits
-   on each side, for example the motto on the left and "Birmensdorf edition" on the right.
-2. **Folio line** between a thick and a thin rule (a "double rule"): the weekday and date, the
-   edition number ("No. 42"), and "Good news only".
+   on each side, for example the motto ("Hírek, amelyekért érdemes felkelni") on the left and
+   "Birmensdorfi kiadás" on the right.
+2. **Folio line** between a thick and a thin rule (a "double rule"): the date and weekday
+   ("2026. december 21., hétfő"), the edition number ("42. szám"), and "Csak jó hírek".
 3. **Lead story** across the first columns, with the largest headline, a one-line deck (subheading)
    in italic, and a drop cap on the first paragraph.
-4. **Sections** in this order: Birmensdorf, Zurich, Switzerland, Europe, World, Hungary, Ukraine. Each starts
+4. **Sections** in this order: Birmensdorf, Zürich, Svájc, Európa, Világ, Magyarország, Ukrajna. Each starts
    with a section label in small caps over a rule. Stories in a section flow in columns.
-5. **On this day** is a boxed feature with a 1px border, for the stories from the past. Each one
+5. **Ezen a napon** ("On this day") is a boxed feature with a 1px border, for the stories from the past. Each one
    starts with its year in bold.
-6. **Footer** in small italic: how the edition was made ("Researched from public sources and written
-   by an AI model. Every story links its sources.") and the generation time.
+6. **Footer** in small italic: how the edition was made ("Nyilvános forrásokból gyűjtötte és írta egy
+   MI-modell. Minden cikk megnevezi a forrásait.") and the generation time ("Készült: …").
 
-Each story is an `<article>` with its headline as a heading, then the body text, then a **Sources**
+Each story is an `<article>` with its headline as a heading, then the body text, then a **Források** (sources)
 line in `ink-muted`, small, listing each source's publication name as a link.
 
 ## Colors
@@ -89,10 +93,10 @@ The fonts are open-licensed (SIL OFL) and **self-hosted** with the client build 
 - **Nameplate:** UnifrakturMaguntia. Only for the nameplate.
 - **Headlines:** Playfair Display 700. The weight and size carry the hierarchy. Headlines are
   sentence case, never all caps.
-- **Body:** Source Serif 4, justified, with `hyphens: auto` (the page has `lang="en"`), and a
+- **Body:** Source Serif 4, justified, with `hyphens: auto` (the page has `lang="hu"`, so the browser hyphenates Hungarian), and a
   `text-wrap: pretty` paragraph style. Paragraphs after the first are indented, with no gap between
   them.
-- **Labels** (section labels, folio line, "Sources"): Source Serif 4 600 in small caps with letter
+- **Labels** (section labels, folio line, "Források"): Source Serif 4 600 in small caps with letter
   spacing.
 - Numbers in the folio line and dates use old-style figures where the font supports them.
 
@@ -129,9 +133,9 @@ Printing is a first-class output, done with the browser's print (Ctrl+P), from a
   primary action is filled `ink` with `paper` text. Destructive maps to `error`.
 - **Edition picker:** a link to the previous and next edition next to the folio line, plus a date
   field. Hidden in print.
-- **Loading:** one centred line in italic ("Setting the type…") per area, no skeletons.
+- **Loading:** one centred line in italic ("Szedik a lapot…") per area, no skeletons.
 - **Empty and error states:** written like a newspaper notice in a bordered box, for example
-  "Today's edition is still at the printer."
+  "A mai szám még a nyomdában van."
 
 ## Do's and Don'ts
 
