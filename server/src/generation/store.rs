@@ -11,17 +11,23 @@ use super::selection::Placed;
 use crate::editions::{Section, Status};
 use crate::schema::daily_news::{editions, stories, story_sources};
 
-/// Marks the edition for `date` as being made: a new one, or a failed one
-/// tried again without its stories. `None` when that day's edition is already
-/// being made or published, which `UNIQUE(date)` makes a database fact.
-pub async fn start(conn: &mut AsyncPgConnection, date: Date) -> QueryResult<Option<i64>> {
+/// Marks the reader's edition for `date` as being made: a new one, or a
+/// failed one tried again without its stories. `None` when the reader's
+/// edition of that day is already being made or published, which
+/// `UNIQUE(reader_id, date)` makes a database fact.
+pub async fn start(
+    conn: &mut AsyncPgConnection,
+    reader_id: i64,
+    date: Date,
+) -> QueryResult<Option<i64>> {
     conn.transaction(async |conn| {
         let created = diesel::insert_into(editions::table)
             .values((
+                editions::reader_id.eq(reader_id),
                 editions::date.eq(date),
                 editions::status.eq(Status::Generating.key()),
             ))
-            .on_conflict(editions::date)
+            .on_conflict((editions::reader_id, editions::date))
             .do_nothing()
             .returning(editions::id)
             .get_result::<i64>(conn)
@@ -33,6 +39,7 @@ pub async fn start(conn: &mut AsyncPgConnection, date: Date) -> QueryResult<Opti
 
         let retried = diesel::update(
             editions::table
+                .filter(editions::reader_id.eq(reader_id))
                 .filter(editions::date.eq(date))
                 .filter(editions::status.eq(Status::Failed.key())),
         )
@@ -81,9 +88,10 @@ struct NewSource<'a> {
 }
 
 /// Stores the kept stories with their sources and publishes the edition with
-/// the next number, all or nothing.
+/// its reader's next number, all or nothing.
 pub async fn publish(
     conn: &mut AsyncPgConnection,
+    reader_id: i64,
     edition_id: i64,
     placed: &[Placed],
 ) -> QueryResult<()> {
@@ -126,6 +134,7 @@ pub async fn publish(
 
         // Editions are only made for today, so numbers follow dates.
         let latest = editions::table
+            .filter(editions::reader_id.eq(reader_id))
             .select(max(editions::number))
             .get_result::<Option<i32>>(conn)
             .await?;

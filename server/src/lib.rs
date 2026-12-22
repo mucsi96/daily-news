@@ -14,6 +14,7 @@ pub mod error;
 mod extract;
 pub mod generation;
 mod health;
+mod readers;
 pub mod schedule;
 pub mod schema;
 

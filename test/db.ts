@@ -53,9 +53,32 @@ export type StoryFixture = {
   sources?: SourceFixture[];
 };
 
+/** A reader, as `createReader` returns it. */
+export type Reader = { id: string };
+
+/**
+ * Inserts a reader. `subject` is the token's `sub`: `owner` or `reader`, the
+ * mock's users, or null for the reader holding the editions printed before
+ * readers existed.
+ */
+export async function createReader({ subject }: { subject: string | null }): Promise<Reader> {
+  const {
+    rows: [reader],
+  } = await pool.query<Reader>("INSERT INTO daily_news.readers (subject) VALUES ($1) RETURNING id", [subject]);
+  return reader;
+}
+
+/** The owner's reader, created on first use. */
+async function owner(): Promise<Reader> {
+  const { rows } = await pool.query<Reader>("SELECT id FROM daily_news.readers WHERE subject = 'owner'");
+  return rows[0] ?? createReader({ subject: "owner" });
+}
+
 export type EditionFixture = {
   /** YYYY-MM-DD */
   date: string;
+  /** Whose edition it is. Defaults to the owner. */
+  reader?: Reader;
   /** Defaults to "published". */
   status?: "generating" | "published" | "failed";
   stories?: StoryFixture[];
@@ -63,24 +86,27 @@ export type EditionFixture = {
 
 /**
  * Inserts an edition with its stories and sources, as a finished generation
- * stores them. A published edition gets the next number, as on publishing, so
- * create editions in date order. Stories keep their order within their section.
+ * stores them. A published edition gets its reader's next number, as on
+ * publishing, so create each reader's editions in date order. Stories keep
+ * their order within their section.
  */
 export async function createEdition(edition: EditionFixture): Promise<{ id: string }> {
   const status = edition.status ?? "published";
+  const reader = edition.reader ?? (await owner());
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     const {
       rows: [{ id }],
     } = await client.query<{ id: string }>(
-      `INSERT INTO daily_news.editions (date, status, number, finished_at)
-       SELECT $1, $2::text,
-              CASE WHEN $2::text = 'published' THEN coalesce(max(number), 0) + 1 END,
-              CASE WHEN $2::text <> 'generating' THEN now() END
+      `INSERT INTO daily_news.editions (reader_id, date, status, number, finished_at)
+       SELECT $1, $2, $3::text,
+              CASE WHEN $3::text = 'published' THEN coalesce(max(number), 0) + 1 END,
+              CASE WHEN $3::text <> 'generating' THEN now() END
        FROM daily_news.editions
+       WHERE reader_id = $1
        RETURNING id`,
-      [edition.date, status],
+      [reader.id, edition.date, status],
     );
 
     const positions = new Map<Section, number>();
@@ -125,11 +151,15 @@ export async function createEdition(edition: EditionFixture): Promise<{ id: stri
   }
 }
 
-/** The status of the edition for `date`, or null when that day has none. */
-export async function getEditionStatus(date: string): Promise<EditionFixture["status"] | null> {
+/** The status of the reader's edition for `date`, or null when that day has none. */
+export async function getEditionStatus(
+  date: string,
+  subject = "owner",
+): Promise<EditionFixture["status"] | null> {
   const { rows } = await pool.query<{ status: EditionFixture["status"] }>(
-    "SELECT status FROM daily_news.editions WHERE date = $1",
-    [date],
+    `SELECT status FROM daily_news.editions JOIN daily_news.readers ON readers.id = reader_id
+     WHERE date = $1 AND subject = $2`,
+    [date, subject],
   );
   return rows[0]?.status ?? null;
 }

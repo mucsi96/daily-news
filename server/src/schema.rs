@@ -9,6 +9,15 @@ pub mod daily_news {
             number -> Nullable<Int4>,
             started_at -> Timestamptz,
             finished_at -> Nullable<Timestamptz>,
+            reader_id -> Int8,
+        }
+    }
+
+    diesel::table! {
+        daily_news.readers (id) {
+            id -> Int8,
+            subject -> Nullable<Text>,
+            last_seen_at -> Timestamptz,
         }
     }
 
@@ -39,8 +48,9 @@ pub mod daily_news {
         }
     }
 
+    diesel::joinable!(editions -> readers (reader_id));
     diesel::joinable!(stories -> editions (edition_id));
     diesel::joinable!(story_sources -> stories (story_id));
 
-    diesel::allow_tables_to_appear_in_same_query!(editions, stories, story_sources,);
+    diesel::allow_tables_to_appear_in_same_query!(editions, readers, stories, story_sources,);
 }

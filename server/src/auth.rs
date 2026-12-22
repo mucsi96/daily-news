@@ -2,7 +2,8 @@
 //! the API still checks every token itself: signature, issuer, audience,
 //! expiry, not-before, scope and role. `axum-jwt-auth` fetches, caches and
 //! refreshes the issuer's signing keys and validates the token; this module
-//! finds the keys through OIDC discovery and checks the scope and role.
+//! finds the keys through OIDC discovery and checks the scope and role. Who
+//! the caller is, is up to the `readers` extractors.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -42,12 +43,21 @@ struct Discovery {
     jwks_uri: String,
 }
 
+/// What the server reads from a valid access token.
 #[derive(Deserialize)]
-struct Claims {
+pub struct Claims {
+    /// The caller, stable for this API's app registration.
+    pub sub: String,
     #[serde(default)]
     scp: String,
     #[serde(default)]
     roles: Vec<String>,
+}
+
+impl Claims {
+    pub fn has_role(&self, role: &str) -> bool {
+        self.roles.iter().any(|granted| granted == role)
+    }
 }
 
 impl Auth {
@@ -89,24 +99,28 @@ impl Auth {
         })
     }
 
-    /// Succeeds only for a valid token that has the API scope and `role`.
-    async fn authorize(&self, token: &str, role: &str) -> Result<(), AppError> {
+    /// The token's claims, only for a valid token that has the API scope and
+    /// `role`.
+    async fn authorize(&self, token: &str, role: &str) -> Result<Claims, AppError> {
         let claims = JwtDecoder::<Claims>::decode(self.decoder.as_ref(), token)
             .await
             .map_err(|_| AppError::Unauthorized)?
             .claims;
         let has_scope = claims.scp.split_whitespace().any(|scope| scope == SCOPE);
-        let has_role = claims.roles.iter().any(|granted| granted == role);
-        if has_scope && has_role {
-            Ok(())
+        if has_scope && claims.has_role(role) {
+            Ok(claims)
         } else {
             Err(AppError::Forbidden)
         }
     }
 }
 
-/// Checks the request's bearer token for `role`.
-async fn authorize_request<S>(parts: &mut Parts, state: &S, role: &str) -> Result<(), AppError>
+/// Checks the request's bearer token for `role` and returns its claims.
+pub async fn authorize_request<S>(
+    parts: &mut Parts,
+    state: &S,
+    role: &str,
+) -> Result<Claims, AppError>
 where
     Auth: FromRef<S>,
     S: Send + Sync,
@@ -116,36 +130,4 @@ where
             .await
             .map_err(|_| AppError::Unauthorized)?;
     Auth::from_ref(state).authorize(bearer.token(), role).await
-}
-
-/// Extracting it proves the caller may read the editions (role `readEditions`).
-pub struct ReadEditions;
-
-impl<S> FromRequestParts<S> for ReadEditions
-where
-    Auth: FromRef<S>,
-    S: Send + Sync,
-{
-    type Rejection = AppError;
-
-    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, AppError> {
-        authorize_request(parts, state, "readEditions").await?;
-        Ok(ReadEditions)
-    }
-}
-
-/// Extracting it proves the caller may make editions (role `manageEditions`).
-pub struct ManageEditions;
-
-impl<S> FromRequestParts<S> for ManageEditions
-where
-    Auth: FromRef<S>,
-    S: Send + Sync,
-{
-    type Rejection = AppError;
-
-    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, AppError> {
-        authorize_request(parts, state, "manageEditions").await?;
-        Ok(ManageEditions)
-    }
 }

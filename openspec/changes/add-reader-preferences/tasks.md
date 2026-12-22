@@ -39,7 +39,7 @@ change breaks, such as `createEdition` now needing a reader.
 
 ## 2. Editions belong to a reader
 
-- [ ] 2.1 **Reader-scoped editions.**
+- [x] 2.1 **Reader-scoped editions.**
   - Add the `add_readers` migration from design.md and regenerate `schema.rs`. This covers the
     `readers` table with the one unclaimed reader holding the existing editions, `editions.reader_id`,
     and the per-reader uniques.

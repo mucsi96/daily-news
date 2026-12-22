@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { getAccessToken, getReaderAccessToken } from "../auth.ts";
 import { zurichDay } from "../dates.ts";
-import { createEdition, getEditionStatus } from "../db.ts";
+import { createEdition, createReader, getEditionStatus } from "../db.ts";
 import { modelSource, modelStory, recordedRequests, scriptSection } from "../openai.ts";
 import { pod } from "../pod.ts";
 import { regions, sectionKeys } from "../sections.ts";
@@ -62,6 +62,21 @@ describe("Starting an edition", () => {
 
     expect(response.status).toBe(401);
     expect(await getEditionStatus(zurichDay())).toBeNull();
+  });
+
+  test("Another reader's edition does not block", async () => {
+    await createEdition({
+      date: zurichDay(),
+      reader: await createReader({ subject: "reader" }),
+      stories: [{ section: "Zurich", headline: "The other reader's story" }],
+    });
+    await scriptSection("Zurich", { stories: [modelStory("The owner's story")] });
+
+    const response = await generate(zurichDay());
+
+    expect(response.status).toBe(202);
+    await expect.poll(() => getEditionStatus(zurichDay())).toBe("published");
+    expect(await getEditionStatus(zurichDay(), "reader")).toBe("published");
   });
 
   test("is accepted and made in the background", async () => {
