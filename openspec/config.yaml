@@ -2,8 +2,10 @@ schema: spec-driven
 skillsScope: project
 
 context: |
-  Product: Daily News, a personal morning newspaper in English. Every story is
-  researched from real, current sources found on the web and written by an LLM;
+  Product: Daily News, a personal morning newspaper in Hungarian (the stories and
+  the whole UI; only the nameplate "Daily News" stays). Every story is
+  researched from real, current sources found on the web and written by an LLM
+  in Hungarian;
   the LLM selects and rewrites, it never invents facts. Each story names and links
   its sources. Tone: inspiring, motivating or funny. Sections: Birmensdorf,
   Zurich, Switzerland, Europe, World, Hungary, Ukraine, plus stories from the past.

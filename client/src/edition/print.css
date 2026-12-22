@@ -6,28 +6,29 @@
  */
 @page {
   size: A4 portrait;
-  margin: 12mm;
+  margin: 10mm;
 }
 
 @media print {
   /*
-   * Everything is sized in rem, so this sets the body to 8pt and scales the rest with it:
-   * small enough that a full edition fits on two sheets printed on both sides.
+   * Everything is sized in rem, so this sets the body to 7.75pt and scales the rest with it:
+   * small enough that a full edition of Hungarian stories, whose words run longer than
+   * English ones, fits on two sheets printed on both sides.
    */
   html {
-    font-size: calc(8pt / 1.0625);
+    font-size: calc(7.75pt / 1.0625);
   }
 
   /* One leading for everything set in body type: stories, decks and sources lines. */
   body,
   .story-body {
-    line-height: 1.25;
+    line-height: 1.2;
   }
 
-  /* Four columns with 5mm gaps and hairline rules, the lead and "On this day" too. */
+  /* Four columns with 4mm gaps and hairline rules, the lead and "On this day" too. */
   .newspaper-columns {
     columns: 4;
-    column-gap: 5mm;
+    column-gap: 4mm;
     column-rule: 0.5pt solid var(--color-rule);
   }
 

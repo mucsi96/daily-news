@@ -102,10 +102,15 @@ test("Printed colors", async ({ page }) => {
   await expect(onThisDay).toHaveCSS("border-top-color", black);
 });
 
+// Hungarian words are longer than English ones, and its compounds are among the longest words a column
+// has to hyphenate, so the filler mixes both.
 const words = (
-  "Volunteers opened a new community garden on Saturday morning. Neighbours brought seeds, tools and soup, " +
-  "while children painted signs for every bed. The mayor thanked everyone who helped. Local musicians " +
-  "played until sunset, and families shared bread, cheese and stories about the valley."
+  "Az önkéntesek szombat reggel közösségi kertet nyitottak a településen. A szomszédok magokat, " +
+  "szerszámokat és meleg levest hoztak, a gyerekek pedig táblákat festettek minden ágyáshoz. " +
+  "A polgármester megköszönte a környezetvédelmi egyesület és az önkormányzati képviselő-testület " +
+  "segítségét. Helyi zenészek játszottak naplementéig, a családok kenyeret, sajtot és történeteket " +
+  "osztottak meg egymással a völgyről. A tömegközlekedési vállalat különjáratokat indított, és " +
+  "a legelkötelezettebb kertbarátokat a településfejlesztési hagyomány szerint ünnepelték."
 ).split(" ");
 
 /** `count` words of readable filler, starting at word `offset`. */

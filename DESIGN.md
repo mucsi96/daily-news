@@ -23,13 +23,13 @@ typography:
   brief-headline: { size: "1.0625rem" }
   body: { family: "Source Serif 4", size: "1.0625rem", line-height: 1.55, weight: 400 }
   label: { family: "Source Serif 4", size: "0.75rem", weight: 600, transform: "uppercase small-caps", tracking: "0.08em" }
-  print-body: { size: "8pt", line-height: 1.25 }
+  print-body: { size: "7.75pt", line-height: 1.2 }
   fallback: "Georgia, 'Times New Roman', serif"
 layout:
   max-width: "1280px"
   columns: { wide: 4, medium: 2, narrow: 1, print: 4 }
-  column-gap: "1.5rem (print 5mm), with a 1px column rule"
-  page-print: "A4 portrait, 12mm margins"
+  column-gap: "1.5rem (print 4mm), with a 1px column rule"
+  page-print: "A4 portrait, 10mm margins"
 rounded:
   none: 0 # everything on the page
   sm: 2px # buttons and inputs only
@@ -113,10 +113,11 @@ The fonts are open-licensed (SIL OFL) and **self-hosted** with the client build 
 Printing is a first-class output, done with the browser's print (Ctrl+P), from a print stylesheet
 (`@media print`). The printed edition must look like a newspaper page.
 
-- `@page { size: A4 portrait; margin: 12mm; }`. Black (`print-ink`) on white (`print-paper`) only.
+- `@page { size: A4 portrait; margin: 10mm; }`. Black (`print-ink`) on white (`print-paper`) only.
   No backgrounds, no `accent`, no greys below 60% darkness, because laser printers render them as
   dithered dots.
-- 4 columns with 5mm gaps and hairline column rules. Body 8pt, line height 1.25, so the stories fit;
+- 4 columns with 4mm gaps and hairline column rules. Body 7.75pt, line height 1.2, so a full edition of
+  Hungarian stories fits;
   labels stay at 6.5pt at least, so their small caps print cleanly.
 - The nameplate, folio line and lead story start page 1. Each later page repeats nothing (no running
   header), like a real paper.
