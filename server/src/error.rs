@@ -1,5 +1,5 @@
 use axum::Json;
-use axum::extract::rejection::PathRejection;
+use axum::extract::rejection::{JsonRejection, PathRejection};
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use diesel_async::pooled_connection::bb8::RunError;
@@ -41,6 +41,12 @@ impl From<diesel::result::Error> for AppError {
 
 impl From<PathRejection> for AppError {
     fn from(_: PathRejection) -> Self {
+        Self::BadRequest
+    }
+}
+
+impl From<JsonRejection> for AppError {
+    fn from(_: JsonRejection) -> Self {
         Self::BadRequest
     }
 }

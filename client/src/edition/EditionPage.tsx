@@ -1,4 +1,5 @@
-import { ApiError, useEdition } from "./api"
+import { ApiError } from "@/http"
+import { useEdition } from "./api"
 import { shortDate } from "./dates"
 import { Newspaper } from "./Newspaper"
 import { EditionNotice, SettingTheType } from "./notices"

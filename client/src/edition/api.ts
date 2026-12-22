@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { ApiError, getJson } from "@/http"
 
 export type Source = {
   publication: string
@@ -39,24 +40,6 @@ export type Today = {
 export type Latest = {
   edition: Edition | null
   today: Today
-}
-
-/** An answer other than 2xx, for TanStack Query to report. */
-export class ApiError extends Error {
-  readonly status: number
-
-  constructor(path: string, status: number, method = "GET") {
-    super(`${method} ${path} answered ${status}`)
-    this.status = status
-  }
-}
-
-async function getJson<T>(path: string): Promise<T> {
-  const response = await fetch(path)
-  if (!response.ok) {
-    throw new ApiError(path, response.status)
-  }
-  return response.json()
 }
 
 /** The latest edition, or none when nothing is published yet; today's state either way. */

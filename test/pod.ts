@@ -31,10 +31,30 @@ export const pod = {
 
 const execFileAsync = promisify(execFile);
 
+const server = `${pod.name}-server`;
+
 /** Restarts the server container, as a crash or a deploy would, and waits until it is healthy again. */
 export async function restartServer(): Promise<void> {
-  const container = `${pod.name}-server`;
-  await execFileAsync("podman", ["restart", container]);
+  await execFileAsync("podman", ["restart", server]);
+  await serverHealthy();
+}
+
+/**
+ * Stops the server while `action` runs, so the gateway answers every API request with an error,
+ * then starts it again and waits until it is healthy, even when `action` fails.
+ */
+export async function whileServerStopped<T>(action: () => Promise<T>): Promise<T> {
+  await execFileAsync("podman", ["stop", server]);
+  try {
+    return await action();
+  } finally {
+    await execFileAsync("podman", ["start", server]);
+    await serverHealthy();
+  }
+}
+
+async function serverHealthy(): Promise<void> {
+  const container = server;
   const deadline = Date.now() + 60_000;
   for (;;) {
     try {

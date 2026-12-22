@@ -10,7 +10,7 @@ import "@fontsource/source-serif-4/600.css"
 import "@fontsource/source-serif-4/700.css"
 import "./index.css"
 import { App } from "./App.tsx"
-import { ApiError } from "./edition/api.ts"
+import { ApiError } from "./http.ts"
 
 const queryClient = new QueryClient({
   defaultOptions: {

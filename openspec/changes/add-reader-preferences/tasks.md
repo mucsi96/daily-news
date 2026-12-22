@@ -88,7 +88,7 @@ change breaks, such as `createEdition` now needing a reader.
 
 ## 4. Reader settings
 
-- [ ] 4.1 **Profile menu, settings page and the "On this day" switch.**
+- [x] 4.1 **Profile menu, settings page and the "On this day" switch.**
   - Server:
     - add the `add_on_this_day_setting` migration;
     - add `GET`/`PUT /api/settings` with only `onThisDay` for now, on the `Reader` extractor, plus the
