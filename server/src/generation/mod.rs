@@ -18,21 +18,21 @@ use jiff::civil::Date;
 pub use openai::OpenAi;
 
 use crate::AppState;
-use crate::auth::ManageEditions;
 use crate::db::{DbConn, DbPool};
 use crate::editions::{self, REGIONS, Section};
 use crate::error::AppError;
 use crate::extract::Path;
+use crate::readers::Manager;
 use selection::{History, Outcome, Research};
 
 pub fn routes() -> Router<AppState> {
     Router::new().route("/editions/{date}/generate", post(generate))
 }
 
-/// Starts today's edition and answers at once; the front page polls until it
-/// is published or failed.
+/// Starts the caller's edition of today and answers at once; the front page
+/// polls until it is published or failed.
 async fn generate(
-    _: ManageEditions,
+    Manager(reader): Manager,
     State(pool): State<DbPool>,
     State(openai): State<OpenAi>,
     DbConn(mut conn): DbConn,
@@ -43,21 +43,27 @@ async fn generate(
     if date != editions::today()? {
         return Err(AppError::BadRequest);
     }
-    let edition_id = store::start(&mut conn, date)
+    let edition_id = store::start(&mut conn, reader.id, date)
         .await?
         .ok_or(AppError::Conflict)?;
-    tokio::spawn(make(edition_id, date, pool, openai));
+    tokio::spawn(make(reader.id, edition_id, date, pool, openai));
     Ok(StatusCode::ACCEPTED)
 }
 
-/// Makes the edition for `date` and returns once it is published or failed.
-/// Does nothing when that day's edition is already being made or published.
-pub async fn run(date: Date, pool: &DbPool, openai: &OpenAi) -> Result<(), AppError> {
+/// Makes the reader's edition for `date` and returns once it is published or
+/// failed. Does nothing when the reader's edition of that day is already
+/// being made or published.
+pub async fn run(
+    reader_id: i64,
+    date: Date,
+    pool: &DbPool,
+    openai: &OpenAi,
+) -> Result<(), AppError> {
     let mut conn = pool.get().await?;
-    let started = store::start(&mut conn, date).await?;
+    let started = store::start(&mut conn, reader_id, date).await?;
     drop(conn);
     if let Some(edition_id) = started {
-        make(edition_id, date, pool.clone(), openai.clone()).await;
+        make(reader_id, edition_id, date, pool.clone(), openai.clone()).await;
     }
     Ok(())
 }
@@ -75,7 +81,7 @@ pub async fn fail_interrupted(pool: &DbPool) -> Result<(), AppError> {
 
 /// Researches every region and the day's past at once, applies the paper's
 /// rules and stores the result. The edition is already marked as being made.
-async fn make(edition_id: i64, date: Date, pool: DbPool, openai: OpenAi) {
+async fn make(reader_id: i64, edition_id: i64, date: Date, pool: DbPool, openai: OpenAi) {
     let prompts = REGIONS
         .map(|region| prompts::region(region, date))
         .into_iter()
@@ -95,10 +101,10 @@ async fn make(edition_id: i64, date: Date, pool: DbPool, openai: OpenAi) {
         })
         .collect();
 
-    if let Err(error) = finish(&pool, edition_id, date, research).await {
+    if let Err(error) = finish(&pool, reader_id, edition_id, date, research).await {
         tracing::error!(%error, %date, "finishing the edition failed");
         // Give it up, so it can be tried again.
-        if let Err(error) = save(&pool, edition_id, &Outcome::Fail).await {
+        if let Err(error) = save(&pool, reader_id, edition_id, &Outcome::Fail).await {
             tracing::error!(%error, %date, "marking the edition failed failed");
         }
     }
@@ -108,6 +114,7 @@ async fn make(edition_id: i64, date: Date, pool: DbPool, openai: OpenAi) {
 /// the result.
 async fn finish(
     pool: &DbPool,
+    reader_id: i64,
     edition_id: i64,
     date: Date,
     research: Vec<(Section, Research)>,
@@ -119,14 +126,19 @@ async fn finish(
     };
     drop(conn);
     let outcome = selection::select(date, research, &history);
-    save(pool, edition_id, &outcome).await
+    save(pool, reader_id, edition_id, &outcome).await
 }
 
-async fn save(pool: &DbPool, edition_id: i64, outcome: &Outcome) -> Result<(), AppError> {
+async fn save(
+    pool: &DbPool,
+    reader_id: i64,
+    edition_id: i64,
+    outcome: &Outcome,
+) -> Result<(), AppError> {
     let mut conn = pool.get().await?;
     match outcome {
         Outcome::Publish(stories) => {
-            store::publish(&mut conn, edition_id, stories).await?;
+            store::publish(&mut conn, reader_id, edition_id, stories).await?;
             tracing::info!(edition_id, stories = stories.len(), "edition published");
         }
         Outcome::Fail => {

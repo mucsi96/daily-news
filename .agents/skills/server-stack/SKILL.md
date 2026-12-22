@@ -94,8 +94,10 @@ forward-only. Regenerate `schema.rs` and commit it with the migration.
   It builds a `RemoteJwksDecoder` from `jwks_uri`, with a `Validation` for RS256, the issuer, the
   audience (`api-client-id`) and `nbf`, then initializes it. The keys refresh hourly in the
   background.
-- Each role is a unit extractor (`ReadEditions`, …) with `Rejection = AppError`. It decodes the bearer
-  token and checks the `api-access` scope and the role. Put it first among the handler's arguments.
+- The caller is an extractor with `Rejection = AppError`: `Reader` (role `readEditions`) or
+  `Manager` (`manageEditions`), in `readers/`. It checks the bearer token's `api-access` scope and
+  role through `auth::authorize_request` before taking a connection, then registers the caller by
+  the token's `sub`. Put it first among the handler's arguments, and scope every query by its id.
 - **Don't use `axum_jwt_auth::Claims` as an extractor.** Its rejection answers 500 for an unknown
   `kid` or a malformed header, in plain text. Every decode failure must be `Unauthorized` (401). A
   valid token without the scope or role is `Forbidden` (403).

@@ -42,9 +42,15 @@ pub struct SourceRecord {
     pub url: String,
 }
 
-/// The status of the edition for `date`, or `None` when that day has none.
-pub async fn status_on(conn: &mut AsyncPgConnection, date: Date) -> QueryResult<Option<Status>> {
+/// The status of the reader's edition for `date`, or `None` when that day
+/// has none.
+pub async fn status_on(
+    conn: &mut AsyncPgConnection,
+    reader_id: i64,
+    date: Date,
+) -> QueryResult<Option<Status>> {
     editions::table
+        .filter(editions::reader_id.eq(reader_id))
         .filter(editions::date.eq(date))
         .select(editions::status)
         .first::<String>(conn)
@@ -55,22 +61,32 @@ pub async fn status_on(conn: &mut AsyncPgConnection, date: Date) -> QueryResult<
         .map_err(|error| diesel::result::Error::DeserializationError(error.into()))
 }
 
-/// The most recent published edition.
-pub async fn latest_published(conn: &mut AsyncPgConnection) -> QueryResult<Option<Edition>> {
+/// The reader's most recent published edition.
+pub async fn latest_published(
+    conn: &mut AsyncPgConnection,
+    reader_id: i64,
+) -> QueryResult<Option<Edition>> {
     let latest = editions::table
+        .filter(editions::reader_id.eq(reader_id))
         .filter(editions::status.eq(Status::Published.key()))
         .select(max(editions::date))
         .get_result::<Option<Date>>(conn)
         .await?;
     match latest {
-        Some(date) => published(conn, date).await,
+        Some(date) => published(conn, reader_id, date).await,
         None => Ok(None),
     }
 }
 
-/// The edition for `date`, only once it is published.
-pub async fn published(conn: &mut AsyncPgConnection, date: Date) -> QueryResult<Option<Edition>> {
+/// The reader's edition for `date`, only once it is published, linked to the
+/// reader's previous and next ones.
+pub async fn published(
+    conn: &mut AsyncPgConnection,
+    reader_id: i64,
+    date: Date,
+) -> QueryResult<Option<Edition>> {
     let Some(record) = editions::table
+        .filter(editions::reader_id.eq(reader_id))
         .filter(editions::date.eq(date))
         .filter(editions::status.eq(Status::Published.key()))
         // A published edition always has both, which the table's checks ensure.
@@ -101,12 +117,14 @@ pub async fn published(conn: &mut AsyncPgConnection, date: Date) -> QueryResult<
         .load(conn)
         .await?;
     let previous_date = editions::table
+        .filter(editions::reader_id.eq(reader_id))
         .filter(editions::status.eq(Status::Published.key()))
         .filter(editions::date.lt(date))
         .select(max(editions::date))
         .get_result(conn)
         .await?;
     let next_date = editions::table
+        .filter(editions::reader_id.eq(reader_id))
         .filter(editions::status.eq(Status::Published.key()))
         .filter(editions::date.gt(date))
         .select(min(editions::date))

@@ -13,10 +13,10 @@ use jiff::{Timestamp, ZonedDateTime};
 use serde::Serialize;
 
 use crate::AppState;
-use crate::auth::ReadEditions;
 use crate::db::DbConn;
 use crate::error::AppError;
 use crate::extract::Path;
+use crate::readers::Reader;
 
 pub(crate) use store::status_on;
 use view::Edition;
@@ -51,13 +51,13 @@ struct NoEdition {
     today: Today,
 }
 
-async fn latest(_: ReadEditions, DbConn(mut conn): DbConn) -> Result<Response, AppError> {
+async fn latest(reader: Reader, DbConn(mut conn): DbConn) -> Result<Response, AppError> {
     let date = today()?;
     let today = Today {
         date,
-        status: store::status_on(&mut conn, date).await?,
+        status: store::status_on(&mut conn, reader.id, date).await?,
     };
-    Ok(match store::latest_published(&mut conn).await? {
+    Ok(match store::latest_published(&mut conn, reader.id).await? {
         Some(edition) => Json(Latest { edition, today }).into_response(),
         None => (
             StatusCode::NOT_FOUND,
@@ -71,11 +71,11 @@ async fn latest(_: ReadEditions, DbConn(mut conn): DbConn) -> Result<Response, A
 }
 
 async fn by_date(
-    _: ReadEditions,
+    reader: Reader,
     DbConn(mut conn): DbConn,
     Path(date): Path<Date>,
 ) -> Result<Json<Edition>, AppError> {
-    store::published(&mut conn, date)
+    store::published(&mut conn, reader.id, date)
         .await?
         .map(Json)
         .ok_or(AppError::NotFound)

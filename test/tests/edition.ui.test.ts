@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { zurichDay } from "../dates.ts";
-import { createEdition } from "../db.ts";
+import { createEdition, createReader } from "../db.ts";
 import { expect, test } from "../fixtures.ts";
 
 const region = (page: Page, name: string) => page.getByRole("region", { name });
@@ -16,6 +16,15 @@ test("Latest edition on the front page", async ({ page }) => {
   await expect(page.getByText("2026. december 21., hétfő", { exact: true })).toBeVisible();
 });
 
+test("Another reader's edition is not shown", async ({ page }) => {
+  await createEdition({ date: "2026-12-20" });
+  await createEdition({ date: "2026-12-21", reader: await createReader({ subject: "reader" }) });
+
+  await page.goto("/");
+
+  await expect(page.getByText("2026. december 20., vasárnap", { exact: true })).toBeVisible();
+});
+
 test("Folio line", async ({ page }) => {
   await createEdition({ date: "2026-12-19" });
   await createEdition({ date: "2026-12-20" });
@@ -26,6 +35,31 @@ test("Folio line", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Daily News" })).toBeVisible();
   await expect(page.getByText("2026. december 21., hétfő", { exact: true })).toBeVisible();
   await expect(page.getByText("3. szám", { exact: true })).toBeVisible();
+});
+
+test("Numbers count the reader's own editions", async ({ page }) => {
+  const reader = await createReader({ subject: "reader" });
+  for (const date of ["2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20"]) {
+    await createEdition({ date, reader });
+  }
+  await createEdition({ date: "2026-12-21" });
+
+  await page.goto("/editions/2026-12-21");
+
+  await expect(page.getByText("1. szám", { exact: true })).toBeVisible();
+});
+
+test("Owner keeps the earlier editions", async ({ page }) => {
+  const beforeReaders = await createReader({ subject: null });
+  for (const date of ["2026-12-19", "2026-12-20", "2026-12-21"]) {
+    await createEdition({ date, reader: beforeReaders });
+  }
+
+  await page.goto("/");
+
+  await expect(page.getByText("2026. december 21., hétfő", { exact: true })).toBeVisible();
+  await expect(page.getByText("3. szám", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Előző szám" })).toBeVisible();
 });
 
 test("Section order", async ({ page }) => {
@@ -195,6 +229,14 @@ test("No edition on that date", async ({ page }) => {
   await page.getByRole("link", { name: "A legfrissebb szám" }).click();
   await expect(page).toHaveURL("/");
   await expect(page.getByText("2026. december 20., vasárnap", { exact: true })).toBeVisible();
+});
+
+test("Another reader's date", async ({ page }) => {
+  await createEdition({ date: "2026-12-20", reader: await createReader({ subject: "reader" }) });
+
+  await page.goto("/editions/2026-12-20");
+
+  await expect(page.getByRole("heading", { name: "Erre a napra nincs szám: 2026. december 20." })).toBeVisible();
 });
 
 test("No edition yet", async ({ page }) => {

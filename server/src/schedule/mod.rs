@@ -13,6 +13,7 @@ use crate::db::DbPool;
 use crate::editions::{self, Status};
 use crate::error::AppError;
 use crate::generation::{self, OpenAi};
+use crate::readers;
 use plan::Action;
 
 /// How long to wait before deciding again after the database could not be
@@ -36,8 +37,10 @@ pub async fn run(schedule: Schedule, pool: DbPool, openai: OpenAi) {
             }
         };
         let date = now.date();
-        let today = match today_status(&pool, date).await {
-            Ok(today) => today,
+        let (reader_id, today) = match first_reader_today(&pool, date).await {
+            // No reader yet, so nothing to make today.
+            Ok(None) => (None, Some(Status::Published)),
+            Ok(Some((reader_id, today))) => (Some(reader_id), today),
             Err(error) => {
                 tracing::warn!(%error, %date, "the schedule cannot read today's edition");
                 tokio::time::sleep(RECHECK).await;
@@ -50,10 +53,15 @@ pub async fn run(schedule: Schedule, pool: DbPool, openai: OpenAi) {
         }
         match plan::next_action(&now, schedule, today, &tried) {
             Action::Start => {
+                // `next_action` only starts an edition that is open, and
+                // only a reader has one.
+                let Some(reader_id) = reader_id else {
+                    continue;
+                };
                 tried.push(now.timestamp());
-                tracing::info!(%date, "the schedule starts today's edition");
-                if let Err(error) = generation::run(date, &pool, &openai).await {
-                    tracing::error!(%error, %date, "the scheduled edition could not start");
+                tracing::info!(%date, reader_id, "the schedule starts today's edition");
+                if let Err(error) = generation::run(reader_id, date, &pool, &openai).await {
+                    tracing::error!(%error, %date, reader_id, "the scheduled edition could not start");
                 }
             }
             Action::WaitUntil(at) => tokio::time::sleep(until(at)).await,
@@ -65,9 +73,19 @@ pub async fn run(schedule: Schedule, pool: DbPool, openai: OpenAi) {
     }
 }
 
-async fn today_status(pool: &DbPool, date: Date) -> Result<Option<Status>, AppError> {
+/// The first reader and the status of their edition for `date`. Until the
+/// schedule makes an edition for every reader, it makes only theirs: the
+/// owner's, who holds the editions printed before readers existed.
+async fn first_reader_today(
+    pool: &DbPool,
+    date: Date,
+) -> Result<Option<(i64, Option<Status>)>, AppError> {
     let mut conn = pool.get().await?;
-    Ok(editions::status_on(&mut conn, date).await?)
+    let Some(reader_id) = readers::first(&mut conn).await? else {
+        return Ok(None);
+    };
+    let status = editions::status_on(&mut conn, reader_id, date).await?;
+    Ok(Some((reader_id, status)))
 }
 
 /// The time left until `at`, or none when it has passed.

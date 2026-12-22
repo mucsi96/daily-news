@@ -1,7 +1,7 @@
 import { generateKeyPairSync, sign } from "node:crypto";
 import { beforeAll, describe, expect, test } from "vitest";
-import { getAccessToken, getAccessTokenWithoutRoles } from "../auth.ts";
-import { createEdition, type StoryFixture } from "../db.ts";
+import { getAccessToken, getAccessTokenWithoutRoles, getReaderAccessToken } from "../auth.ts";
+import { createEdition, createReader, type StoryFixture } from "../db.ts";
 import { pod } from "../pod.ts";
 
 const api = `${pod.baseUrl}/api`;
@@ -68,6 +68,30 @@ describe("edition", () => {
 
   test("answers 400 for a path that is not a date", async () => {
     expect((await get("/editions/2026-02-30")).status).toBe(400);
+  });
+});
+
+describe("readers", () => {
+  test("Another reader's edition is not returned", async () => {
+    await createEdition({ date: "2026-12-20", reader: await createReader({ subject: "reader" }) });
+
+    const response = await get("/editions/2026-12-20");
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: "Not found" });
+  });
+
+  test("A reader without manageEditions does not take them", async () => {
+    const beforeReaders = await createReader({ subject: null });
+    await createEdition({ date: "2026-12-20", reader: beforeReaders });
+    await createEdition({ date: "2026-12-21", reader: beforeReaders });
+
+    const asReader = await get("/editions/latest", `Bearer ${await getReaderAccessToken()}`);
+    const asOwner = await get("/editions/latest");
+
+    expect(asReader.status).toBe(404);
+    expect(asOwner.status).toBe(200);
+    expect(await asOwner.json()).toMatchObject({ date: "2026-12-21", number: 2 });
   });
 });
 
