@@ -16,8 +16,10 @@ use crate::db::{DbConn, DbPool};
 use crate::error::AppError;
 use crate::extract::Json;
 
-pub use settings::Settings;
 use settings::SettingsView;
+#[cfg(test)]
+pub(crate) use settings::TOPICS;
+pub use settings::{Settings, Topic};
 pub(crate) use store::{claimed_on, settings};
 
 pub fn routes() -> Router<AppState> {

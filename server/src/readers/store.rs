@@ -7,7 +7,7 @@ use diesel_async::{AsyncConnection, AsyncPgConnection, RunQueryDsl};
 use jiff::Timestamp;
 use jiff::civil::Date;
 
-use super::settings::{Settings, SettingsBody};
+use super::settings::{Settings, SettingsBody, Topic};
 use crate::editions::Status;
 use crate::schema::daily_news::{editions, readers};
 
@@ -59,7 +59,7 @@ pub async fn register(
 pub async fn settings(conn: &mut AsyncPgConnection, reader_id: i64) -> QueryResult<Settings> {
     readers::table
         .find(reader_id)
-        .select((readers::regions, readers::on_this_day))
+        .select(SETTINGS)
         .get_result(conn)
         .await
         .and_then(stored)
@@ -71,26 +71,49 @@ pub async fn save_settings(
     reader_id: i64,
     settings: &Settings,
 ) -> QueryResult<Settings> {
-    let regions: Vec<Option<&str>> = settings
-        .regions
-        .iter()
-        .map(|region| Some(region.key()))
-        .collect();
+    let keys = |keys: Vec<&'static str>| -> Vec<Option<&'static str>> {
+        keys.into_iter().map(Some).collect()
+    };
+    let topic_keys =
+        |topics: &[&'static Topic]| keys(topics.iter().map(|topic| topic.key).collect());
     diesel::update(readers::table.find(reader_id))
         .set((
-            readers::regions.eq(regions),
+            readers::regions.eq(keys(
+                settings.regions.iter().map(|region| region.key()).collect(),
+            )),
+            readers::preferred_topics.eq(topic_keys(&settings.preferred)),
+            readers::excluded_topics.eq(topic_keys(&settings.excluded)),
             readers::on_this_day.eq(settings.on_this_day),
         ))
-        .returning((readers::regions, readers::on_this_day))
+        .returning(SETTINGS)
         .get_result(conn)
         .await
         .and_then(stored)
 }
 
+/// The columns that hold a reader's settings, as `stored` reads them.
+const SETTINGS: (
+    readers::regions,
+    readers::preferred_topics,
+    readers::excluded_topics,
+    readers::on_this_day,
+) = (
+    readers::regions,
+    readers::preferred_topics,
+    readers::excluded_topics,
+    readers::on_this_day,
+);
+
+type Keys = Vec<Option<String>>;
+
 /// Settings as a row holds them, which were checked before they were saved.
-fn stored((regions, on_this_day): (Vec<Option<String>>, bool)) -> QueryResult<Settings> {
+fn stored(
+    (regions, preferred, excluded, on_this_day): (Keys, Keys, Keys, bool),
+) -> QueryResult<Settings> {
     Settings::try_from(SettingsBody {
         regions: regions.into_iter().flatten().collect(),
+        preferred_topics: preferred.into_iter().flatten().collect(),
+        excluded_topics: excluded.into_iter().flatten().collect(),
         on_this_day,
     })
     .map_err(|error| diesel::result::Error::DeserializationError(error.into()))

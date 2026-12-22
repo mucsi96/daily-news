@@ -4,18 +4,32 @@ import { getJson, putJson } from "@/http"
 /** A region of the paper, and whether the reader's editions research it. */
 export type Region = { key: string; name: string; on: boolean }
 
+/** How the reader's editions treat a topic. */
+export type Preference = "preferred" | "neutral" | "excluded"
+
+/** A topic, and how the reader's editions treat it. */
+export type Topic = { key: string; name: string; preference: Preference }
+
 /** What the reader chose for their editions. */
 export type Settings = {
   /** Every region, in section order. */
   regions: Region[]
+  /** Every topic, in alphabetical order. */
+  topics: Topic[]
   /** Whether their editions have the "On this day" column. */
   onThisDay: boolean
 }
 
-/** The settings as the server takes them: only the keys of the regions that are on. */
-function body({ regions, onThisDay }: Settings) {
+/** The settings as the server takes them: only the keys of the regions that are on, and of the topics with a preference. */
+function body({ regions, topics, onThisDay }: Settings) {
+  const keys = (preference: Preference) =>
+    topics
+      .filter((topic) => topic.preference === preference)
+      .map((topic) => topic.key)
   return {
     regions: regions.filter((region) => region.on).map((region) => region.key),
+    preferredTopics: keys("preferred"),
+    excludedTopics: keys("excluded"),
     onThisDay,
   }
 }

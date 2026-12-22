@@ -266,4 +266,42 @@ describe("Research requests", () => {
     const response = await fetch(`${api}/editions/${today}`, { headers: { authorization: `Bearer ${token}` } });
     expect(await response.json()).toMatchObject({ onThisDay: [] });
   });
+
+  test("Preferred and excluded topics in the request", async () => {
+    const today = zurichDay();
+    await createReader({
+      subject: "owner",
+      preferredTopics: ["sports", "technology"],
+      excludedTopics: ["construction"],
+    });
+
+    await generate(today);
+    await finished(today);
+
+    const requests = await recordedRequests();
+    expect(requests).toHaveLength(regions.length + 1);
+    for (const request of requests) {
+      expect(request.input).toContain(
+        "The reader especially enjoys stories about these topics: Informatika és technológia and Sport. " +
+          "Favour them when they are as good as the others, but keep good stories on other topics too.",
+      );
+      expect(request.input).toContain(
+        "The reader does not want stories mainly about these topics: Építőipar és építészet. " +
+          "Avoid them, and choose one only when nothing else fits.",
+      );
+    }
+  });
+
+  test("No preferences", async () => {
+    const today = zurichDay();
+
+    await generate(today);
+    await finished(today);
+
+    const requests = await recordedRequests();
+    expect(requests).toHaveLength(regions.length + 1);
+    for (const request of requests) {
+      expect(request.input).not.toMatch(/topic/i);
+    }
+  });
 });

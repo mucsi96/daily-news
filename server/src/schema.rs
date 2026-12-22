@@ -20,6 +20,8 @@ pub mod daily_news {
             last_seen_at -> Timestamptz,
             on_this_day -> Bool,
             regions -> Array<Nullable<Text>>,
+            preferred_topics -> Array<Nullable<Text>>,
+            excluded_topics -> Array<Nullable<Text>>,
         }
     }
 

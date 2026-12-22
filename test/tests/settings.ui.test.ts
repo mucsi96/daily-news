@@ -10,6 +10,32 @@ const onThisDaySwitch = (page: Page) => page.getByRole("switch", { name: "Ezen a
 const regionsGroup = (page: Page) => page.getByRole("group", { name: "Régiók" });
 const regionBox = (page: Page, name: string) => regionsGroup(page).getByRole("checkbox", { name });
 const regionNames = ["Birmensdorf", "Zürich", "Svájc", "Európa", "Világ", "Magyarország", "Ukrajna"];
+const topicsGroup = (page: Page) => page.getByRole("group", { name: "Témák" });
+const topicChoices = (page: Page) => topicsGroup(page).getByRole("radiogroup");
+const topicChoice = (page: Page, topic: string, choice: string) =>
+  topicsGroup(page).getByRole("radiogroup", { name: topic, exact: true }).getByRole("radio", { name: choice });
+const topicNames = [
+  "Állatok",
+  "Egészség és orvoslás",
+  "Emberi történetek",
+  "Energia",
+  "Építőipar és építészet",
+  "Étel és ital",
+  "Gazdaság és üzlet",
+  "Informatika és technológia",
+  "Jótékonyság és önkéntesség",
+  "Környezet és természet",
+  "Közlekedés",
+  "Közösség",
+  "Művészet és kultúra",
+  "Oktatás",
+  "Sport",
+  "Szórakozás",
+  "Tudomány",
+  "Utazás",
+  "Űrkutatás",
+  "Városok és lakhatás",
+];
 
 test("Open settings from the profile menu", async ({ page }) => {
   await page.goto("/");
@@ -41,7 +67,42 @@ test("Default settings", async ({ page }) => {
     await expect(regionsGroup(page).getByRole("checkbox").nth(index)).toHaveAccessibleName(name);
     await expect(regionBox(page, name)).toBeChecked();
   }
+  for (const name of topicNames) {
+    await expect(topicChoice(page, name, "Semleges")).toBeChecked();
+  }
   await expect(onThisDaySwitch(page)).toBeChecked();
+});
+
+test("Topic list", async ({ page }) => {
+  await page.goto("/settings");
+
+  await expect(topicChoices(page)).toHaveCount(topicNames.length);
+  for (const [index, name] of topicNames.entries()) {
+    const choices = topicChoices(page).nth(index);
+    await expect(choices).toHaveAccessibleName(name);
+    const radios = choices.getByRole("radio");
+    await expect(radios).toHaveCount(3);
+    for (const [position, choice] of ["Előnyben", "Semleges", "Kizárva"].entries()) {
+      await expect(radios.nth(position)).toHaveAccessibleName(choice);
+    }
+  }
+});
+
+test("Prefer and exclude topics", async ({ page }) => {
+  await page.goto("/settings");
+
+  await topicChoice(page, "Sport", "Előnyben").click();
+  await expect(page.getByRole("status")).toHaveText("Mentve");
+  await topicChoice(page, "Építőipar és építészet", "Kizárva").click();
+  await expect(topicChoice(page, "Építőipar és építészet", "Kizárva")).toBeChecked();
+  await expect(page.getByRole("status")).toHaveText("Mentve");
+  await page.reload();
+
+  await expect(topicChoice(page, "Sport", "Előnyben")).toBeChecked();
+  await expect(topicChoice(page, "Építőipar és építészet", "Kizárva")).toBeChecked();
+  for (const name of topicNames.filter((name) => name !== "Sport" && name !== "Építőipar és építészet")) {
+    await expect(topicChoice(page, name, "Semleges")).toBeChecked();
+  }
 });
 
 test("Leave out a region", async ({ page }) => {

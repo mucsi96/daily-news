@@ -1,9 +1,16 @@
 import { useId, type ReactNode } from "react"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Switch } from "@/components/ui/switch"
 import { SettingTheType } from "@/edition/notices"
-import { type Region, useSaveSettings, useSettings } from "./api"
+import {
+  type Preference,
+  type Region,
+  type Topic,
+  useSaveSettings,
+  useSettings,
+} from "./api"
 
 /** The reader's settings, at /settings. Each change is saved as soon as it is made. */
 export function SettingsPage() {
@@ -34,6 +41,12 @@ export function SettingsPage() {
             <Regions
               regions={settings.regions}
               onChange={(regions) => save.mutate({ ...settings, regions })}
+            />
+          </Fieldset>
+          <Fieldset legend="Témák">
+            <Topics
+              topics={settings.topics}
+              onChange={(topics) => save.mutate({ ...settings, topics })}
             />
           </Fieldset>
           <Fieldset legend="Ezen a napon">
@@ -100,6 +113,66 @@ function Regions({
           </Label>
         </li>
       ))}
+    </ul>
+  )
+}
+
+const choices: { preference: Preference; label: string }[] = [
+  { preference: "preferred", label: "Előnyben" },
+  { preference: "neutral", label: "Semleges" },
+  { preference: "excluded", label: "Kizárva" },
+]
+
+/** A row per topic: preferred, neutral or excluded. */
+function Topics({
+  topics,
+  onChange,
+}: {
+  topics: Topic[]
+  onChange: (topics: Topic[]) => void
+}) {
+  const id = useId()
+  return (
+    <ul className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+      {topics.map((topic) => {
+        const nameId = `${id}-${topic.key}`
+        return (
+          <li key={topic.key}>
+            <p id={nameId} className="font-semibold">
+              {topic.name}
+            </p>
+            <RadioGroup
+              aria-labelledby={nameId}
+              value={topic.preference}
+              onValueChange={(preference) =>
+                onChange(
+                  topics.map((other) =>
+                    other.key === topic.key
+                      ? { ...other, preference: preference as Preference }
+                      : other
+                  )
+                )
+              }
+              className="mt-1 flex flex-wrap gap-x-4 gap-y-1"
+            >
+              {choices.map(({ preference, label }) => (
+                <div key={preference} className="flex items-center gap-1.5">
+                  <RadioGroupItem
+                    id={`${nameId}-${preference}`}
+                    value={preference}
+                  />
+                  <Label
+                    htmlFor={`${nameId}-${preference}`}
+                    className="text-sm font-normal"
+                  >
+                    {label}
+                  </Label>
+                </div>
+              ))}
+            </RadioGroup>
+          </li>
+        )
+      })}
     </ul>
   )
 }

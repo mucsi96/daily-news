@@ -64,17 +64,24 @@ export type Reader = { id: string };
 export async function createReader({
   subject,
   regions = allRegions,
+  preferredTopics = [],
+  excludedTopics = [],
   onThisDay = true,
 }: {
   subject: string | null;
   regions?: Region[];
+  /** Topic keys, such as "sports". */
+  preferredTopics?: string[];
+  /** Topic keys, such as "construction". */
+  excludedTopics?: string[];
   onThisDay?: boolean;
 }): Promise<Reader> {
   const {
     rows: [reader],
   } = await pool.query<Reader>(
-    "INSERT INTO daily_news.readers (subject, regions, on_this_day) VALUES ($1, $2, $3) RETURNING id",
-    [subject, regions.map((region) => sectionKeys[region]), onThisDay],
+    `INSERT INTO daily_news.readers (subject, regions, preferred_topics, excluded_topics, on_this_day)
+     VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+    [subject, regions.map((region) => sectionKeys[region]), preferredTopics, excludedTopics, onThisDay],
   );
   return reader;
 }
