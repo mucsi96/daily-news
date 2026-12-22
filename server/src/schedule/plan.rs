@@ -84,6 +84,60 @@ pub fn next_action(
     }
 }
 
+/// One reader's day as the schedule sees it.
+#[derive(Debug)]
+pub struct ReaderDay<'a> {
+    pub id: i64,
+    /// When the reader last used the paper.
+    pub last_seen_at: Timestamp,
+    /// The state of the reader's edition today.
+    pub today: Option<Status>,
+    /// When the schedule already started the reader's edition today.
+    pub tried: &'a [Timestamp],
+}
+
+/// What the schedule does in one round.
+#[derive(Debug, PartialEq)]
+pub struct Round {
+    /// The readers whose editions to make now, one after another.
+    pub start: Vec<i64>,
+    /// When to decide again, or never.
+    pub wake_at: Option<Timestamp>,
+}
+
+/// How long a reader may stay away before the schedule stops making their
+/// editions, until they come back.
+const ACTIVE_FOR: SignedDuration = SignedDuration::from_hours(30 * 24);
+
+/// Decides one round of the schedule at `now`: `next_action` for every
+/// reader who used the paper in the last 30 days. The readers to start come
+/// in the given order. `wake_at` is the earliest time a reader not started
+/// now is due; with none due today, it is tomorrow's run, so a reader who
+/// comes back is picked up then. A manual schedule never starts or wakes.
+pub fn next_round(now: &ZonedDateTime, schedule: Schedule, readers: &[ReaderDay]) -> Round {
+    let mut start = Vec::new();
+    let mut wake_at = None;
+    let active = readers
+        .iter()
+        .filter(|reader| now.timestamp().duration_since(reader.last_seen_at) <= ACTIVE_FOR);
+    for reader in active {
+        match next_action(now, schedule, reader.today, reader.tried) {
+            Action::Start => start.push(reader.id),
+            Action::WaitUntil(at) => {
+                wake_at = Some(wake_at.map_or(at, |earliest: Timestamp| earliest.min(at)))
+            }
+            Action::Stop => {}
+        }
+    }
+    if wake_at.is_none() {
+        // Asking as if today's edition were published gives tomorrow's run.
+        if let Action::WaitUntil(at) = next_action(now, schedule, Some(Status::Published), &[]) {
+            wake_at = Some(at);
+        }
+    }
+    Round { start, wake_at }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -271,6 +325,146 @@ mod tests {
             next_action(&now, FIVE, Some(Status::Failed), &tried),
             at("2026-12-22T04:00:00Z")
         );
+    }
+
+    struct Case {
+        name: &'static str,
+        schedule: Schedule,
+        now: &'static str,
+        readers: Vec<ReaderDay<'static>>,
+        start: Vec<i64>,
+        wake_at: Option<&'static str>,
+    }
+
+    fn reader(
+        id: i64,
+        last_seen_at: &str,
+        today: Option<Status>,
+        tried: &'static [Timestamp],
+    ) -> ReaderDay<'static> {
+        ReaderDay {
+            id,
+            last_seen_at: ts(last_seen_at),
+            today,
+            tried,
+        }
+    }
+
+    #[test]
+    fn next_round_starts_the_due_readers_and_wakes_for_the_earliest() {
+        static AT_FIVE: std::sync::LazyLock<[Timestamp; 1]> =
+            std::sync::LazyLock::new(|| [ts("2026-12-21T04:00:00Z")]);
+        let cases = [
+            Case {
+                name: "every reader gets an edition",
+                schedule: FIVE,
+                now: "2026-12-21T05:00",
+                readers: vec![
+                    reader(1, "2026-12-20T18:00:00Z", None, &[]),
+                    reader(2, "2026-12-18T07:00:00Z", None, &[]),
+                ],
+                start: vec![1, 2],
+                wake_at: Some("2026-12-22T04:00:00Z"),
+            },
+            Case {
+                name: "an already published reader is skipped",
+                schedule: FIVE,
+                now: "2026-12-21T05:00",
+                readers: vec![
+                    reader(1, "2026-12-21T03:30:00Z", Some(Status::Published), &[]),
+                    reader(2, "2026-12-20T18:00:00Z", None, &[]),
+                ],
+                start: vec![2],
+                wake_at: Some("2026-12-22T04:00:00Z"),
+            },
+            Case {
+                name: "inactive reader is skipped",
+                schedule: FIVE,
+                now: "2026-12-21T05:00",
+                readers: vec![
+                    reader(1, "2026-11-20T04:00:00Z", None, &[]),
+                    reader(2, "2026-11-22T04:00:00Z", None, &[]),
+                ],
+                start: vec![2],
+                wake_at: Some("2026-12-22T04:00:00Z"),
+            },
+            Case {
+                name: "only the failed reader is retried",
+                schedule: FIVE,
+                now: "2026-12-21T05:15",
+                readers: vec![
+                    reader(1, "2026-12-20T18:00:00Z", Some(Status::Failed), &*AT_FIVE),
+                    reader(
+                        2,
+                        "2026-12-20T18:00:00Z",
+                        Some(Status::Published),
+                        &*AT_FIVE,
+                    ),
+                ],
+                start: vec![1],
+                wake_at: Some("2026-12-22T04:00:00Z"),
+            },
+            Case {
+                name: "no readers waits for tomorrow's run",
+                schedule: FIVE,
+                now: "2026-12-21T05:00",
+                readers: vec![],
+                start: vec![],
+                wake_at: Some("2026-12-22T04:00:00Z"),
+            },
+            Case {
+                name: "only inactive readers waits for tomorrow's run",
+                schedule: FIVE,
+                now: "2026-12-21T05:00",
+                readers: vec![reader(1, "2026-10-01T04:00:00Z", None, &[])],
+                start: vec![],
+                wake_at: Some("2026-12-22T04:00:00Z"),
+            },
+            Case {
+                name: "manual means no start and no wake",
+                schedule: Schedule::Manual,
+                now: "2026-12-21T05:00",
+                readers: vec![reader(1, "2026-12-20T18:00:00Z", None, &[])],
+                start: vec![],
+                wake_at: None,
+            },
+            Case {
+                name: "the earliest wake across readers",
+                schedule: FIVE,
+                now: "2026-12-21T05:02",
+                readers: vec![
+                    reader(
+                        1,
+                        "2026-12-20T18:00:00Z",
+                        Some(Status::Published),
+                        &*AT_FIVE,
+                    ),
+                    reader(2, "2026-12-20T18:00:00Z", Some(Status::Failed), &*AT_FIVE),
+                ],
+                start: vec![],
+                wake_at: Some("2026-12-21T04:15:00Z"),
+            },
+            Case {
+                name: "waits for the morning",
+                schedule: FIVE,
+                now: "2026-12-21T04:59",
+                readers: vec![reader(1, "2026-12-20T18:00:00Z", None, &[])],
+                start: vec![],
+                wake_at: Some("2026-12-21T04:00:00Z"),
+            },
+        ];
+        for case in cases {
+            let round = next_round(&zurich(case.now), case.schedule, &case.readers);
+            assert_eq!(
+                round,
+                Round {
+                    start: case.start,
+                    wake_at: case.wake_at.map(ts),
+                },
+                "{}",
+                case.name
+            );
+        }
     }
 
     #[test]

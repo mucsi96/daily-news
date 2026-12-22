@@ -10,7 +10,7 @@ use crate::auth::{self, Auth};
 use crate::db::{DbConn, DbPool};
 use crate::error::AppError;
 
-pub(crate) use store::first;
+pub(crate) use store::claimed_on;
 
 /// The caller, who may read their own editions (role `readEditions`).
 /// Extracting it also marks them as seen now.
