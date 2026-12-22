@@ -7,6 +7,7 @@ use diesel_async::{AsyncConnection, AsyncPgConnection, RunQueryDsl};
 use jiff::Timestamp;
 use jiff::civil::Date;
 
+use super::Settings;
 use crate::editions::Status;
 use crate::schema::daily_news::{editions, readers};
 
@@ -52,6 +53,30 @@ pub async fn register(
             .await
     })
     .await
+}
+
+/// The reader's settings.
+pub async fn settings(conn: &mut AsyncPgConnection, reader_id: i64) -> QueryResult<Settings> {
+    readers::table
+        .find(reader_id)
+        .select(readers::on_this_day)
+        .get_result(conn)
+        .await
+        .map(|on_this_day| Settings { on_this_day })
+}
+
+/// Replaces the reader's settings and returns them as stored.
+pub async fn save_settings(
+    conn: &mut AsyncPgConnection,
+    reader_id: i64,
+    settings: &Settings,
+) -> QueryResult<Settings> {
+    diesel::update(readers::table.find(reader_id))
+        .set(readers::on_this_day.eq(settings.on_this_day))
+        .returning(readers::on_this_day)
+        .get_result(conn)
+        .await
+        .map(|on_this_day| Settings { on_this_day })
 }
 
 /// Every claimed reader with when they last used the paper and the state of

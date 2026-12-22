@@ -22,7 +22,7 @@ use crate::db::{DbConn, DbPool};
 use crate::editions::{self, REGIONS, Section};
 use crate::error::AppError;
 use crate::extract::Path;
-use crate::readers::Manager;
+use crate::readers::{self, Manager, Settings};
 use selection::{History, Outcome, Research};
 
 pub fn routes() -> Router<AppState> {
@@ -43,15 +43,16 @@ async fn generate(
     if date != editions::today()? {
         return Err(AppError::BadRequest);
     }
+    let settings = readers::settings(&mut conn, reader.id).await?;
     let edition_id = store::start(&mut conn, reader.id, date)
         .await?
         .ok_or(AppError::Conflict)?;
-    tokio::spawn(make(reader.id, edition_id, date, pool, openai));
+    tokio::spawn(make(reader.id, edition_id, date, settings, pool, openai));
     Ok(StatusCode::ACCEPTED)
 }
 
-/// Makes the reader's edition for `date` and returns once it is published or
-/// failed. Does nothing when the reader's edition of that day is already
+/// Makes the reader's edition for `date` with their current settings and
+/// returns once it is published or failed. Does nothing when the reader's edition of that day is already
 /// being made or published.
 pub async fn run(
     reader_id: i64,
@@ -60,10 +61,19 @@ pub async fn run(
     openai: &OpenAi,
 ) -> Result<(), AppError> {
     let mut conn = pool.get().await?;
+    let settings = readers::settings(&mut conn, reader_id).await?;
     let started = store::start(&mut conn, reader_id, date).await?;
     drop(conn);
     if let Some(edition_id) = started {
-        make(reader_id, edition_id, date, pool.clone(), openai.clone()).await;
+        make(
+            reader_id,
+            edition_id,
+            date,
+            settings,
+            pool.clone(),
+            openai.clone(),
+        )
+        .await;
     }
     Ok(())
 }
@@ -79,13 +89,21 @@ pub async fn fail_interrupted(pool: &DbPool) -> Result<(), AppError> {
     Ok(())
 }
 
-/// Researches every region and the day's past at once, applies the paper's
-/// rules and stores the result. The edition is already marked as being made.
-async fn make(reader_id: i64, edition_id: i64, date: Date, pool: DbPool, openai: OpenAi) {
+/// Researches every region, and the day's past when the reader has it on, at
+/// once, applies the paper's rules and stores the result. The edition is
+/// already marked as being made, with `settings` as they were when it started.
+async fn make(
+    reader_id: i64,
+    edition_id: i64,
+    date: Date,
+    settings: Settings,
+    pool: DbPool,
+    openai: OpenAi,
+) {
     let prompts = REGIONS
         .map(|region| prompts::region(region, date))
         .into_iter()
-        .chain([prompts::on_this_day(date)]);
+        .chain(settings.on_this_day.then(|| prompts::on_this_day(date)));
     let requests = prompts.map(|prompt| {
         let openai = &openai;
         async move { (prompt.section, openai.research(&prompt).await) }

@@ -33,6 +33,7 @@ pub fn app(state: AppState) -> Router {
     let api = Router::new()
         .merge(editions::routes())
         .merge(generation::routes())
+        .merge(readers::routes())
         .layer(SecFetchLayer::default());
     Router::new()
         .merge(health::routes())

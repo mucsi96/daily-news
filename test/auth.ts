@@ -93,19 +93,28 @@ async function control(action: "mode" | "reset", body: object): Promise<void> {
 const apiRoutes = "**/api/**";
 const userInfoRoute = "**/oauth2/userinfo";
 
-/** Stands in for the gateway: adds a real token to every API request and answers the profile. */
-export async function signIn(context: BrowserContext): Promise<void> {
-  const token = await getAccessToken();
+/** The mock's users: the owner, who may also make editions, and a reader who may only read. */
+const users = {
+  owner: { getToken: getAccessToken, email: "test-user@example.com", name: "Test User" },
+  reader: { getToken: getReaderAccessToken, email: "second-reader@example.com", name: "Second Reader" },
+};
+
+/**
+ * Stands in for the gateway: adds a real token to every API request and answers the profile.
+ * Signs in as the owner unless `user` says otherwise.
+ */
+export async function signIn(
+  context: BrowserContext,
+  { user = "owner" }: { user?: keyof typeof users } = {},
+): Promise<void> {
+  const { getToken, email, name } = users[user];
+  const token = await getToken();
   await context.route(apiRoutes, (route) =>
     route.continue({
       headers: { ...route.request().headers(), authorization: `Bearer ${token}` },
     }),
   );
-  await context.route(userInfoRoute, (route) =>
-    route.fulfill({
-      json: { email: "test-user@example.com", additionalClaims: { name: "Test User" } },
-    }),
-  );
+  await context.route(userInfoRoute, (route) => route.fulfill({ json: { email, additionalClaims: { name } } }));
 }
 
 /** Removes the gateway stand-in, so the app is seen signed out. */

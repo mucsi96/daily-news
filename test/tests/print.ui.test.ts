@@ -56,6 +56,7 @@ test("Controls hidden in print", async ({ page }) => {
 
   await page.goto("/editions/2026-12-20");
   await expect(page.getByRole("button", { name: "Nyomtatás" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Profilmenü" })).toBeVisible();
   await page.emulateMedia({ media: "print" });
 
   await expect(page.getByRole("heading", { level: 1, name: "Daily News" })).toBeVisible();
@@ -64,6 +65,7 @@ test("Controls hidden in print", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Nyomtatás" })).toBeHidden();
   await expect(page.getByRole("link", { name: "Előző szám" })).toBeHidden();
   await expect(page.getByRole("link", { name: "Következő szám" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Profilmenü" })).toBeHidden();
 });
 
 test("Today's notice hidden in print", async ({ page }) => {

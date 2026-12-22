@@ -228,4 +228,22 @@ describe("Research requests", () => {
     expect(request.input).toContain(calendarDay);
     expect(request.input).toContain(`before ${year}`);
   });
+
+  test("On this day switched off", async () => {
+    const today = zurichDay();
+    await createReader({ subject: "owner", onThisDay: false });
+    await scriptSection("Zurich", { stories: [modelStory("Lake swimmers greet the winter sun")] });
+    await scriptSection("On this day", {
+      stories: [modelStory("Apollo 8 orbits the Moon", { year: 1968 })],
+    });
+
+    await generate(today);
+    await finished(today);
+
+    const sections = (await recordedRequests()).map((request) => request.metadata.section);
+    expect(sections).toHaveLength(regions.length);
+    expect(sections).not.toContain("on_this_day");
+    const response = await fetch(`${api}/editions/${today}`, { headers: { authorization: `Bearer ${token}` } });
+    expect(await response.json()).toMatchObject({ onThisDay: [] });
+  });
 });
