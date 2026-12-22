@@ -53,6 +53,10 @@ test("Settings page leads back to the paper", async ({ page }) => {
   await createEdition({ date: "2026-12-21" });
 
   await page.goto("/settings");
+  await profileMenu(page).click();
+  await expect(page.getByRole("menuitem", { name: "Beállítások" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Nyomtatás" })).toBeHidden();
+  await page.keyboard.press("Escape");
   await page.getByRole("link", { name: "Vissza az újsághoz" }).click();
 
   await expect(page).toHaveURL("/");

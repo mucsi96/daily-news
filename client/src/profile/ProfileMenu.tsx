@@ -36,8 +36,11 @@ function initials(name: string): string {
   return (first + last).toUpperCase()
 }
 
-/** The reader's initials in the header, opening a menu with their name and the settings. */
-export function ProfileMenu() {
+/**
+ * The reader's initials in the header, opening a menu with their name, the settings and, when the
+ * page shows an edition, printing it.
+ */
+export function ProfileMenu({ printable }: { printable: boolean }) {
   const { data: name } = useReaderName()
 
   return (
@@ -52,7 +55,8 @@ export function ProfileMenu() {
           {name ? initials(name) : <UserIcon aria-hidden="true" />}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-48">
+      {/* "Nyomtatás" opens the print dialog while the menu is still open. */}
+      <DropdownMenuContent align="end" className="min-w-48 print:hidden">
         {name && (
           <>
             <DropdownMenuLabel>{name}</DropdownMenuLabel>
@@ -62,6 +66,11 @@ export function ProfileMenu() {
         <DropdownMenuItem asChild>
           <a href="/settings">Beállítások</a>
         </DropdownMenuItem>
+        {printable && (
+          <DropdownMenuItem onSelect={() => window.print()}>
+            Nyomtatás
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )

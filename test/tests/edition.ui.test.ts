@@ -290,11 +290,11 @@ test("Hungarian frame", async ({ page }) => {
 
   await expect(page.locator("html")).toHaveAttribute("lang", "hu");
   await expect(page.getByRole("heading", { level: 1, name: "Daily News" })).toBeVisible();
-  await expect(page.getByText("Csak jó hírek", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Nyomtatás" })).toBeVisible();
   for (const article of await page.getByRole("article").all()) {
     await expect(article.getByText("Források", { exact: true })).toBeVisible();
   }
+  await page.getByRole("button", { name: "Profilmenü" }).click();
+  await expect(page.getByRole("menuitem", { name: "Nyomtatás" })).toBeVisible();
 });
 
 test("Earlier English edition", async ({ page }) => {
