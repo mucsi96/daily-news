@@ -87,6 +87,72 @@ describe("Starting an edition", () => {
   });
 });
 
+// The repeat rules are tested through the UI for the owner's own editions;
+// another reader's editions cannot be seen there.
+describe("Repeat rules per reader", () => {
+  /** The headlines of the owner's published edition for `date`. */
+  async function headlines(date: string): Promise<string[]> {
+    const response = await fetch(`${api}/editions/${date}`, { headers: { authorization: `Bearer ${token}` } });
+    const edition = (await response.json()) as {
+      lead: { headline: string } | null;
+      sections: { stories: { headline: string }[] }[];
+      onThisDay: { headline: string }[];
+    };
+    return [edition.lead, ...edition.sections.flatMap((section) => section.stories), ...edition.onThisDay]
+      .filter((story) => story !== null)
+      .map((story) => story.headline);
+  }
+
+  test("Another reader's story may be told", async () => {
+    const choir = "https://example.ch/choir";
+    await createEdition({
+      date: zurichDay(-1),
+      reader: await createReader({ subject: "reader" }),
+      stories: [
+        {
+          section: "Zurich",
+          headline: "Choir sings in the old town",
+          sources: [{ publication: "Zurich Herald", title: "Choir", url: choir }],
+        },
+      ],
+    });
+    await scriptSection("Zurich", {
+      stories: [modelStory("Choir sings in the old town again", { sources: [modelSource(choir)] })],
+    });
+
+    await generate(zurichDay());
+
+    await expect.poll(() => getEditionStatus(zurichDay())).toBe("published");
+    expect(await headlines(zurichDay())).toContain("Choir sings in the old town again");
+  });
+
+  test("Another reader's event may be told", async () => {
+    const apollo = "https://en.wikipedia.org/wiki/Apollo_8";
+    await createEdition({
+      date: zurichDay(-365),
+      reader: await createReader({ subject: "reader" }),
+      stories: [
+        { section: "Zurich", headline: "Last year's good news" },
+        {
+          section: "On this day",
+          headline: "Apollo 8 leaves for the Moon",
+          year: 1968,
+          sources: [{ publication: "Wikipedia", title: "Apollo 8", url: apollo }],
+        },
+      ],
+    });
+    await scriptSection("Zurich", { stories: [modelStory("Lake swimmers greet the winter sun")] });
+    await scriptSection("On this day", {
+      stories: [modelStory("Apollo 8 orbits the Moon", { year: 1968, sources: [modelSource(apollo)] })],
+    });
+
+    await generate(zurichDay());
+
+    await expect.poll(() => getEditionStatus(zurichDay())).toBe("published");
+    expect(await headlines(zurichDay())).toContain("Apollo 8 orbits the Moon");
+  });
+});
+
 describe("Research requests", () => {
   const windows = { Birmensdorf: 14, Zurich: 7, Switzerland: 3, Europe: 3, World: 3, Hungary: 3, Ukraine: 3 };
 

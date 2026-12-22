@@ -60,7 +60,7 @@ change breaks, such as `createEdition` now needing a reader.
     - `api`: "Another reader's edition is not returned", "Another reader's edition does not block",
       and "A reader without manageEditions does not take them".
   - Verify: the existing suite passes unchanged in meaning.
-- [ ] 2.2 **Per-reader repeat rules.** Scope the two history queries `regional_sources_before` and
+- [x] 2.2 **Per-reader repeat rules.** Scope the two history queries `regional_sources_before` and
   `past_stories_before` to the edition's reader. Test first with `api` tests "Another reader's story may
   be told" and "Another reader's event may be told". The model is scripted to return a source that the
   other reader's edition used, and the story is published. Verify that the existing repeat tests
