@@ -18,7 +18,6 @@ use crate::error::AppError;
 use crate::extract::Path;
 use crate::readers::Reader;
 
-pub(crate) use store::status_on;
 use view::Edition;
 pub(crate) use view::{REGIONS, Section, Status};
 

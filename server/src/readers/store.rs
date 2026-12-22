@@ -1,8 +1,14 @@
 use diesel::dsl::now;
-use diesel::{ExpressionMethods, OptionalExtension, QueryDsl, QueryResult};
+use diesel::{
+    BoolExpressionMethods, ExpressionMethods, JoinOnDsl, NullableExpressionMethods,
+    OptionalExtension, QueryDsl, QueryResult,
+};
 use diesel_async::{AsyncConnection, AsyncPgConnection, RunQueryDsl};
+use jiff::Timestamp;
+use jiff::civil::Date;
 
-use crate::schema::daily_news::readers;
+use crate::editions::Status;
+use crate::schema::daily_news::{editions, readers};
 
 /// The id of the reader with `subject`, who is seen now. A new subject
 /// becomes a new reader, except that a manager takes over the reader holding
@@ -48,13 +54,35 @@ pub async fn register(
     .await
 }
 
-/// The reader registered first, whose edition the schedule makes until it
-/// makes one for every reader.
-pub async fn first(conn: &mut AsyncPgConnection) -> QueryResult<Option<i64>> {
-    readers::table
-        .select(readers::id)
+/// Every claimed reader with when they last used the paper and the state of
+/// their edition for `date`, in id order. The unclaimed reader holding the
+/// editions printed before readers existed is left out.
+pub async fn claimed_on(
+    conn: &mut AsyncPgConnection,
+    date: Date,
+) -> QueryResult<Vec<(i64, Timestamp, Option<Status>)>> {
+    let rows = readers::table
+        .left_join(
+            editions::table.on(editions::reader_id
+                .eq(readers::id)
+                .and(editions::date.eq(date))),
+        )
+        .filter(readers::subject.is_not_null())
+        .select((
+            readers::id,
+            readers::last_seen_at,
+            editions::status.nullable(),
+        ))
         .order(readers::id)
-        .first(conn)
-        .await
-        .optional()
+        .load::<(i64, Timestamp, Option<String>)>(conn)
+        .await?;
+    rows.into_iter()
+        .map(|(id, last_seen_at, status)| {
+            let status = status
+                .map(Status::try_from)
+                .transpose()
+                .map_err(|error| diesel::result::Error::DeserializationError(error.into()))?;
+            Ok((id, last_seen_at, status))
+        })
+        .collect()
 }

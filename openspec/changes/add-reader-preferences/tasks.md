@@ -68,7 +68,7 @@ change breaks, such as `createEdition` now needing a reader.
 
 ## 3. A morning edition for every reader
 
-- [ ] 3.1 **Per-reader schedule.**
+- [x] 3.1 **Per-reader schedule.**
   - Add `plan::next_round` and make `schedule::run` do the following:
     - read the claimed readers with `last_seen_at` and today's status;
     - keep `tried` per reader;
