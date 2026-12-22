@@ -103,8 +103,12 @@ async fn make(
     let prompts = settings
         .regions
         .iter()
-        .map(|&region| prompts::region(region, date))
-        .chain(settings.on_this_day.then(|| prompts::on_this_day(date)));
+        .map(|&region| prompts::region(region, date, &settings))
+        .chain(
+            settings
+                .on_this_day
+                .then(|| prompts::on_this_day(date, &settings)),
+        );
     let requests = prompts.map(|prompt| {
         let openai = &openai;
         async move { (prompt.section, openai.research(&prompt).await) }

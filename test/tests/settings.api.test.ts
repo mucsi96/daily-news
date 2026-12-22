@@ -13,12 +13,15 @@ beforeAll(async () => {
 /** The settings a new reader starts with, as the API answers them. */
 const defaults = {
   regions: regions.map((region) => expect.objectContaining({ key: sectionKeys[region], on: true })),
+  topics: expect.arrayContaining([expect.objectContaining({ key: "sports", preference: "neutral" })]),
   onThisDay: true,
 };
 
-/** A valid change: Ukraine left out, "On this day" switched off. */
+/** A valid change: Ukraine left out, Sport preferred, "On this day" switched off. */
 const change = {
   regions: regions.filter((region) => region !== "Ukraine").map((region) => sectionKeys[region]),
+  preferredTopics: ["sports"],
+  excludedTopics: [],
   onThisDay: false,
 };
 
@@ -75,6 +78,7 @@ test.each([
   {},
   { ...change, onThisDay: "no" },
   { onThisDay: false },
+  { regions: change.regions, onThisDay: false },
   null,
 ])("a body that is not settings is refused (%j)", async (body) => {
   const saving = await save(body);
@@ -91,6 +95,19 @@ describe("Invalid settings are refused", () => {
     ["a section that is not a region", ["zurich", "on_this_day"]],
   ])("%s", async (_case, regionKeys) => {
     const saving = await save({ ...change, regions: regionKeys });
+
+    expect(saving.status).toBe(400);
+    expect(await saving.json()).toEqual({ error: "Bad request" });
+    expect(await (await read()).json()).toEqual(defaults);
+  });
+
+  test.each([
+    ["an unknown preferred topic", { preferredTopics: ["sports", "politics"] }],
+    ["an unknown excluded topic", { excludedTopics: ["crime"] }],
+    ["a topic by its name", { preferredTopics: ["Sport"] }],
+    ["a topic both preferred and excluded", { preferredTopics: ["sports"], excludedTopics: ["sports"] }],
+  ])("%s", async (_case, topics) => {
+    const saving = await save({ ...change, ...topics });
 
     expect(saving.status).toBe(400);
     expect(await saving.json()).toEqual({ error: "Bad request" });

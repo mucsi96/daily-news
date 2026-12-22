@@ -121,7 +121,7 @@ change breaks, such as `createEdition` now needing a reader.
       regions half of "Default settings";
     - `api`: "Only the reader's regions" (recorded requests and published sections), "Invalid settings
       are refused" for regions, and "One request per region" for a default reader.
-- [ ] 4.3 **Topics.**
+- [x] 4.3 **Topics.**
   - Add the `add_topic_settings` migration and the `TOPICS` list.
   - Add `preferredTopics`/`excludedTopics` to the settings API and parsing (unknown topic; a topic both
     preferred and excluded), with unit tests.
