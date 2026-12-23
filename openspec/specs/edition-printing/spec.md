@@ -8,21 +8,22 @@ real newspaper page.
 ## Requirements
 
 ### Requirement: An edition can be printed from the page
-An edition SHALL have a "Print" button that opens the browser's print dialog for that edition.
+While an edition is shown, the profile menu SHALL have a "Nyomtatás" item that opens the browser's
+print dialog for that edition.
 
 #### Scenario: Print button
-- **WHEN** the owner opens an edition and clicks "Print"
+- **WHEN** the owner opens an edition, opens the profile menu and clicks "Nyomtatás"
 - **THEN** the browser's print dialog opens for the page
 
 ### Requirement: Print shows only the newspaper
-When printed, the page SHALL show only the newspaper (nameplate, folio line, stories, sources, "On
-this day" and the footer) and SHALL hide the app's controls, such as the Print button, the edition
-links and notices about other editions.
+When printed, the page SHALL show only the newspaper (nameplate, folio line, stories, sources, "Ezen a
+napon" and the footer) and SHALL hide the app's controls, such as the edition links, the profile
+menu and notices about other editions.
 
 #### Scenario: Controls hidden in print
 - **WHEN** an edition is rendered for print
 - **THEN** the "Daily News" heading, the stories and their sources are visible
-- **AND** the "Print", "Previous edition" and "Next edition" controls are not visible
+- **AND** the "Előző szám", "Következő szám" and "Profilmenü" controls are not visible
 
 ### Requirement: Print is black on white in newspaper columns
 The printed page SHALL be A4 portrait, black text and rules on a white background with no background
@@ -44,10 +45,10 @@ their publication names, not as addresses, and citations within paragraphs SHALL
 
 ### Requirement: A full edition fits on two sheets
 An edition with a lead story, two stories in each of the seven regions and three "On this day"
-stories, at the lengths the generation allows, SHALL print on at most four A4 pages, so it fits on
-both sides of two sheets.
+stories, written in Hungarian at the lengths the generation allows, SHALL print on at most four A4 pages,
+so it fits on both sides of two sheets.
 
 #### Scenario: Full edition page count
-- **GIVEN** an edition of that size with stories at their maximum length
+- **GIVEN** an edition of that size with Hungarian stories at their maximum length
 - **WHEN** it is printed to PDF
 - **THEN** the PDF has at most four pages
