@@ -136,7 +136,7 @@ change breaks, such as `createEdition` now needing a reader.
 
 ## 5. Release
 
-- [ ] 5.1 **Verify in production.** After the release with 4.3 is deployed:
+- [x] 5.1 **Verify in production.** After the release with 4.3 is deployed:
   - the owner's first visit claims the earlier editions, and the front page shows the same latest
     edition and number as before;
   - `/settings` shows the defaults;
