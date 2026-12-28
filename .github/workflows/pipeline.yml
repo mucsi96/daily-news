@@ -240,7 +240,7 @@ jobs:
       # Tag the tested commit, even if main has advanced.
       - name: Create release
         if: steps.get_next_version.outputs.hasNextVersion == 'true'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.get_next_version.outputs.tag }}
           target_commitish: ${{ github.sha }}
@@ -279,7 +279,7 @@ jobs:
         run: tar -czf /tmp/client-static.tar.gz -C /tmp/client-static .
       - name: Create release
         if: steps.get_next_version.outputs.hasNextVersion == 'true'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.get_next_version.outputs.tag }}
           target_commitish: ${{ github.sha }}
